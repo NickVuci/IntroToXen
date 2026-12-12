@@ -1,74 +1,55 @@
-# Roadmap
+# IntroToXen status
 
-Audit of IntroToXen against [PROJECT_GUIDE.md](PROJECT_GUIDE.md), 2026-11-11 (main at 171cdda). The MVP loop (phases 2 to 6) works for the JI lesson. Most remaining work is breadth: real videos, labs and tasks for the other lessons, and folding in the prototypes and other repos.
+Status of this repo's part of the [master plan](PROJECT_GUIDE.md): the Classroom, Practice Room and Reference Library. The master plan owns the phases, decisions and order; this file only tracks this repo's tasks. Updated 2026-12-12 (main at 54ee434).
 
-## Phase status
+## Done
 
-| Phase | Status | Evidence |
-| --- | --- | --- |
-| 1 Audit | Done | This file |
-| 2 Math and data foundation | Done for the MVP | `shared/xen/` (tuning, scale, project, transport, store, handoff, progress) over the bundled `shared/xen-tune-core.browser.js`; 35 tests pass |
-| 3 Audio engine | Working, not yet consolidated | `audio/synth.js` (XenAudio: arbitrary-frequency tones, drones, voices, offline WAV render), `shared/xen/transport.js` scheduling, `shared/xen/audio-adapter.js`; 27 tests pass |
-| 4 Minimal workstation (now the Studio) | Done | `studio/`: scale builder with presets, .scl/.kbm export, piano roll (drone, chords, melody), tempo, undo/redo, saved projects, .xenproj.json export/import, WAV render |
-| 5 Classroom integration | Done for JI | JI lab hands off to Studio task views (`lesson-handoff`), exercises tick, lesson completes when all tasks are done |
-| 6 End-to-end check | Done per commit f7338c9; not re-run in this audit | `tests/browser-flow.mjs` (manual, needs Playwright) |
-| 7 Expansion | Not started | |
+- 21-concept MVP map on the concept map page, with mobile navigation (#11).
+- A lesson file for every concept, built on the JI lesson's shape; mobile lessons have named navigation and touch controls (#10).
+- JI lesson complete: video, lab, exercises and composition. The lab and exercises open XenRoll, the XenCore workstation, in `studio/xenroll.html`, which frames `/XenCore/workstation/` and checks each task with `shared/xen/lesson-roll.js` (#9).
+- `studio/index.html` and `workstation/` redirect to XenRoll.
+- Reference Library: the 15-odd-limit atlas at `library/index.html`.
+- Practice Room: the odd-limit ear trainer (copied from NickVuci/OddLimitEarTrainer at 95695ee) at `practice/index.html`.
+- One source for math and sound inside this repo: `shared/xen/` over the vendored `shared/xen-tune-core.browser.js`, and `audio/synth.js`.
 
-## What needs to be done
+## To do
 
-### Classroom
+Grouped by master plan phase.
 
-- [x] Replace the 9-node map in `map.js` with the 21-concept MVP map.
-- [ ] Move the map's nodes and links out of `map.js` into data (`curriculum.json`).
-- [x] Every MVP concept has a lesson file built on the JI lesson's shape; the 12 new ones (pitch, notes, intervals, chords, scales, harmonies, melodies, otonal/utonal, commas, NEJI, RTT, well-temperament) were added with placeholders.
-- [ ] Replace placeholders with real videos and labs: every lesson except JI uses `animations/placeholder.html` or `applets/placeholder.html` somewhere (harmonic series keeps its own video and lab, subharmonic series its own lab).
-- [ ] Write each lesson's real composition task; today every lesson except JI has a placeholder task (write one note, save).
-- [ ] Move the lesson format to the five stages: animation becomes video, exercises become the composition stage, Q&A becomes confirmation, and a completion slide is added (links to the map, Studio, Xen Wiki and Reference Library). Old lesson files must keep loading.
-- [ ] Generalise the JI lab's one-off `lesson-handoff` message into `shared/lab-bridge.js` (`ready`, `progress`, `complete`).
+### Phase 1: one foundation
 
-### Storage
+- [ ] Replace the vendored `shared/xen-tune-core.browser.js` with XenCore's published bundle.
+- [ ] Move `audio/synth.js` users onto XenSound.
+- [ ] Settle one project format with XenCore (`xen-workstation-project-v1` versus this repo's `xen-project` v1) and convert saved lesson work if needed.
 
-- [ ] Add a whole-session export/import (map progress, task progress, saved scales and projects). Today only single projects export (.xenproj.json).
+### Phase 2: one front door
 
-### Reference Library
+- [ ] Publish under nickvuci.com with the shared header and theme, linked from Directory.
+- [ ] Whole-session export and import (map progress, task progress, saved scales and projects).
 
-- [x] The fifteen-limit atlas, renamed the Reference Library, is at `library/index.html`, linked from the map page's header.
-- [x] Its math comes from `shared/xen/ji.js` and its sound from `audio/synth.js`.
+### Phase 3: Studio
 
-### Practice Room
+- [ ] Generalize the JI lesson view of XenRoll so any lesson can configure it.
+- [ ] Bring the 15-limit scale builder from `studio/studio.js` into XenCore, then delete `studio/studio.js`.
 
-- [x] The odd-limit ear trainer (copied from NickVuci/OddLimitEarTrainer at 95695ee) is the Practice Room MVP at `practice/index.html`, linked from the map page's header.
-- [x] Its math comes from `shared/xen/ji.js` and its sound from `audio/synth.js`; only the microphone's input-only pitch tracker keeps its own audio context.
-- [ ] Decide whether the separate OddLimitEarTrainer repo and site are retired or kept in sync.
+### Phase 4: Classroom
 
-### Studio
+- [ ] Move the map's nodes and links out of `map.js` into `curriculum.json`.
+- [ ] Five-stage lesson format (video, lab, composition, confirmation, completion slide); old lesson files must keep loading.
+- [ ] Generalize the JI lab's one-off handoff into `shared/lab-bridge.js` (`ready`, `progress`, `complete`).
+- [ ] Replace placeholders with real labs, tasks and videos. 19 of 21 lessons still use `animations/placeholder.html` or `applets/placeholder.html` (harmonic series has its own video and lab; subharmonic series its own lab). Order: JI branch, equal tunings, generated scales and MOS, temperament.
 
-- [x] The workstation is renamed the Studio (`studio/`), linked from the map; `workstation/` redirects. Storage keys keep the `nv:workstation:` prefix so saved work survives.
+### Phase 5: Practice Room and Library
 
-### One source for math and sound
+- [ ] Decide whether the OddLimitEarTrainer repo is retired or kept as the source.
+- [ ] Shared exercise engine with progress tracking.
 
-- [x] Every page outside `applets/prototypes/` takes interval math from `shared/xen/` (`ji.js` for small-number JI on xen-tune-core, `tuning.js` for interval text) and plays through `audio/synth.js`. Pages add their own timbres with `XenAudio.defineVoice`. Tests in `tests/ji.test.mjs` show the move changed no result.
+### Housekeeping
 
-- [ ] Move `audio/synth.js` from a global script into `shared/` as a module behind the existing adapter.
-
-### Consolidation
-
-- [ ] Classify the 9 remaining prototypes in `applets/prototypes/` (none use the shared core yet) as reuse, refactor, wrap, replace or retire. `xenharmonic-workbench-copy.html` is an older duplicate.
-- [ ] Bring in xen-tun-core's source or record exactly how the bundle is built (only the built file is here; it is named `xen-tune-core`).
-- [ ] Fold in TemperamentExplorer, OddLimitEarTrainer and the Directory site layout.
+- [ ] Classify the 9 prototypes in `applets/prototypes/` as reuse, refactor, wrap, replace or retire. `xenharmonic-workbench-copy.html` is an older duplicate.
 - [ ] Tidy the root: `animationSample.html` and `harmonic-series.html`.
-
-### Docs
-
-- [ ] Add AGENTS.md (test commands, conventions) and ARCHITECTURE.md (modules and data formats: xen-project v1, xen-handoff v1, storage keys).
-
-## Suggested order
-
-1. Concept map nodes and links as data.
-2. Five-stage lesson format and the lab bridge, proven on the JI lesson.
-3. Whole-session export/import.
-5. Remaining lessons, then the Practice Room and the other repos.
+- [ ] Add AGENTS.md (test commands, conventions) and ARCHITECTURE.md (modules and data formats, storage keys).
 
 ## Testing
 
-`node --test tests/*.test.*` runs 8 test files, 74 tests, all passing on Node 22. `tests/browser-flow.mjs` is a manual Playwright walk through the JI lesson.
+`node --test tests/*.test.*` runs the unit tests. `tests/browser-flow.mjs` is a manual Playwright walk through the JI lesson. Physical-device and listening checks of the XenRoll lesson flow have not been done.
