@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Studio · Nick Vuci</title>
   <script>
+    // Preserve bookmarked exercise links and direct access to older projects.
+    const route = new URLSearchParams(location.search);
+    if (route.get('lesson') === 'just-intonation' && !route.has('project') && !route.has('classic')
+        && [null, 'ji-melody', 'ji-chord'].includes(route.get('task'))) {
+      document.documentElement.setAttribute("data-redirect", "");
+      location.replace('xenroll.html' + location.search);
+    }
     // Inside a lesson, follow the host (the lesson page is Nocturne until it sends a theme).
     // Standalone: the stored choice, else the device setting.
     (() => {
@@ -239,6 +246,6 @@
   </dialog>
 
   <script src="../audio/synth.js"></script>
-  <script type="module" src="studio.js"></script>
+  <script type="module">if (!document.documentElement.hasAttribute("data-redirect")) import("./studio.js");</script>
 </body>
 </html>

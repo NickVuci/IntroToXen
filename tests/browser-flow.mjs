@@ -1,6 +1,6 @@
 // Headless-browser walk through the JI lesson exercises. Needs Playwright and Chrome:
-//   python3 -m http.server 8765  (in the repo root), then
-//   node tests/browser-flow.mjs http://127.0.0.1:8765 /tmp/shots
+//   Serve IntroToXen and the XenCore dist folder as siblings at /IntroToXen and /XenCore.
+//   node tests/browser-flow.mjs http://127.0.0.1:8765/IntroToXen /tmp/shots
 // Not part of node --test; run it by hand after interface changes.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -22,7 +22,7 @@ const download = async click => { const [d] = await Promise.all([page.waitForEve
 await page.goto(`${base}/template.html?lesson=lessons/just-intonation.json&section=exercises`);
 await page.waitForSelector('.exerciseOpen', { state: 'attached' }); await page.waitForTimeout(1500);
 check('?section=exercises opens the Exercises section', await page.evaluate(() => document.querySelector('.sectionLayer.active').dataset.sectionType) === 'exercises');
-check('exercises in the new order with their own links', JSON.stringify(await page.locator('.exerciseOpen').allTextContents()) === JSON.stringify(['Open the scale builder', 'Open the piano roll', 'Open the piano roll']));
+check('exercises in the new order with their own links', JSON.stringify(await page.locator('.exerciseOpen').allTextContents()) === JSON.stringify(['Open the scale builder', 'Open XenRoll', 'Open XenRoll']));
 await Promise.all([page.waitForURL('**/studio/index.html?lesson=just-intonation&task=ji-scale'), page.locator('.exerciseOpen').first().click()]);
 await page.waitForSelector('#palette button');
 
@@ -53,6 +53,7 @@ await page.screenshot({ path: `${shots}/scale-builder.png`, fullPage: true });
 const before = await page.locator('#palette').boundingBox();
 await page.click('#barRight');
 check('saving completes the exercise and points to the next', (await page.textContent('#taskState')) === 'Complete. Next: Write a melody in a JI scale.', await page.textContent('#taskState'));
+check('scale leads directly into XenRoll', (await page.getAttribute('#taskState a', 'href')).endsWith('task=ji-melody'));
 check('nothing moved when the verdict appeared', JSON.stringify(before) === JSON.stringify(await page.locator('#palette').boundingBox()));
 check('back link appears', await page.locator('#taskBack').evaluate(n => getComputedStyle(n).visibility) === 'visible');
 await page.screenshot({ path: `${shots}/scale-complete.png` });
@@ -60,39 +61,67 @@ await Promise.all([page.waitForURL('**/template.html**'), page.click('#taskBack'
 await page.waitForSelector('.exerciseOpen', { state: 'attached' }); await page.waitForTimeout(1500);
 check('back in the lesson on Exercises with the first ticked', JSON.stringify(await ticks()) === '[true,false,false]' && await page.evaluate(() => document.querySelector('.sectionLayer.active').dataset.sectionType) === 'exercises');
 
-// --- melody in the piano roll
+// --- melody and chord in the actual workstation
+const roll = page.frameLocator('#roll');
+const ready = async () => {
+  await page.waitForSelector('#action:enabled');
+  await roll.locator('.tonal-guide').first().waitFor({state:'attached'});
+};
+const draw = async (ratio, fraction) => {
+  const [n, d] = ratio.split('/').map(Number);
+  const target = 1200 * Math.log2(220 * n / d);
+  const guides = roll.locator('.tonal-guide');
+  const index = await guides.evaluateAll((lines, p) => lines.findIndex(line => Math.abs(Number(line.dataset.tonalPitch) - p) < .01), target);
+  if (index < 0) throw Error('Missing guide ' + ratio);
+  const frame = await page.locator('#roll').boundingBox();
+  const line = await guides.nth(index).evaluate(el => el.getBoundingClientRect().toJSON());
+  const x = frame.x + line.x + fraction * line.width, y = frame.y + line.y + line.height / 2;
+  await page.mouse.move(x, y); await page.mouse.down();
+  await page.mouse.move(x + line.width * .035, y, { steps: 5 }); await page.mouse.up();
+};
 await Promise.all([page.waitForURL('**task=ji-melody'), page.locator('.exerciseOpen').nth(1).click()]);
-await page.waitForSelector('.cell');
-check('roll view only: no scale builder', await page.locator('#scaleCard').isHidden() && await page.locator('#rollCard').isVisible());
-const labels = await page.locator('.rowLabel').allTextContents();
-check('rows are the saved scale', JSON.stringify(labels) === JSON.stringify(['2/1', '7/4', '5/3', '3/2', '4/3', '5/4', '9/8', '1/1']), labels.join(' '));
-check('eight bars of 4/4', (await page.textContent('#gridMeta')).includes('8 bars of 4/4') && await page.locator('.cell[data-row="0"]').count() === 64, await page.textContent('#gridMeta'));
-check('opening line names the scale', (await page.textContent('#status')) === 'Using your scale, Septimal Ptolemy.');
-check('control bar: Exercises · Play · Export', JSON.stringify(await page.locator('.controlBar button').allTextContents()) === JSON.stringify(['Exercises', 'Play', 'Export']));
-const row = l => labels.indexOf(l);
-let col = 0;
-for (const l of ['1/1', '9/8', '5/4', '3/2', '7/4', '3/2', '5/4', '1/1']) { await page.click(`.cell[data-row="${row(l)}"][data-column="${col}"]`); col += 4; }
-check('ready message before exporting', (await page.textContent('#taskState')).startsWith('Ready. Press Export'));
-await page.click('#barMain'); await page.waitForTimeout(600);
-check('Play runs the transport', (await page.textContent('#barMain')) === 'Stop'); await page.click('#barMain');
-await page.screenshot({ path: `${shots}/melody-roll.png`, fullPage: true });
-const proj = await download(() => page.click('#barRight'));
+await ready();
+check('saved scale and 8 bars', (await page.textContent('#details')).includes('Septimal Ptolemy · 220 Hz · 8 bars'));
+await page.click('#drone');
+check('1/1 drone starts', await page.getAttribute('#drone', 'aria-pressed') === 'true');
+await roll.locator('#stop').click();
+check('Stop releases drone', await page.getAttribute('#drone', 'aria-pressed') === 'false');
+await roll.locator('#focus-canvas').click();
+check('focus hides lesson header', await page.locator('header').isHidden());
+await roll.locator('#exit-focus').click();
+check('return from focus', await page.locator('header').isVisible());
+let col = .05;
+for (const ratio of ['1/1', '9/8', '5/4', '3/2', '7/4', '3/2', '5/4', '1/1']) {
+  await draw(ratio, col); col += .1;
+}
+check('melody reaches target', await page.getAttribute('#score', 'data-ready') === 'true', await page.textContent('#score'));
+await roll.locator('#undo').click();
+check('undo updates progress', await page.getAttribute('#score', 'data-ready') === 'false');
+await roll.locator('#redo').click();
+await roll.locator('#play').click(); await page.waitForTimeout(450);
+check('play starts the transport', await roll.locator('#pause').isEnabled());
+await roll.locator('#stop').click();
+await page.screenshot({ path: `${shots}/melody-roll.png` });
+const proj = await download(() => page.click('#action'));
 const saved = JSON.parse(proj.text);
-check('export holds ratios as text and degree notes', saved.tuning.scale.includes('7/4') && saved.notes.length === 8 && saved.notes.every(n => Number.isInteger(n.pitch.degree)));
-check('exporting completes the melody exercise', (await page.textContent('#taskState')) === 'Complete. Next: Find a chord in a JI scale.', await page.textContent('#taskState'));
-
-// --- chord
-await page.click('#barLeft'); await page.waitForSelector('.exerciseOpen', { state: 'attached' }); await page.waitForTimeout(1500);
+check('XenRoll project holds ratios and melody', JSON.stringify(saved.pitchContext).includes('7/4') && saved.music.events.length === 8);
+check('melody exercise complete', await page.isVisible('#next'), await page.textContent('#message'));
+await page.reload(); await ready();
+check('saved melody reopens', await roll.locator('[data-event-id]').count() === 8 && await page.getAttribute('#score', 'data-ready') === 'true');
+await page.click('#back'); await page.waitForSelector('.exerciseOpen', { state: 'attached' }); await page.waitForTimeout(1500);
 check('two ticked after the melody', JSON.stringify(await ticks()) === '[true,true,false]');
 await Promise.all([page.waitForURL('**task=ji-chord'), page.locator('.exerciseOpen').nth(2).click()]);
-await page.waitForSelector('.cell');
-check('chord exercise: 4 bars, Save', (await page.textContent('#gridMeta')).includes('4 bars') && (await page.textContent('#barRight')) === 'Save');
-const labels2 = await page.locator('.rowLabel').allTextContents();
-for (const l of ['1/1', '5/4', '3/2']) await page.click(`.cell[data-row="${labels2.indexOf(l)}"][data-column="0"]`);
-await page.click('#barRight');
-check('saving the chord completes the lesson', (await page.textContent('#taskState')) === 'Complete. Every exercise is done, and so is the lesson.', await page.textContent('#taskState'));
+await ready();
+check('chord exercise: 4 bars, Save', (await page.textContent('#details')).includes('4 bars') && (await page.textContent('#action')) === 'Save chord');
+await draw('1/1', .2); await draw('5/4', .2);
+await page.click('#action');
+check('a dyad cannot complete the exercise', (await page.textContent('#message')).includes('Draft saved') && await page.isHidden('#next'));
+await draw('3/2', .2);
+check('triad labels', (await page.textContent('#score')).includes('1/1  5/4  3/2'), await page.textContent('#score'));
+await page.click('#action');
+check('saving the chord completes the lesson', (await page.textContent('#message')) === 'Just Intonation complete.', await page.textContent('#message'));
 check('concept recorded as complete for the map', await page.evaluate(() => localStorage.getItem('intro-to-xen-map-progress')) === '["just-intonation"]');
-await page.click('#barLeft'); await page.waitForSelector('.exerciseOpen', { state: 'attached' }); await page.waitForTimeout(1500);
+await page.click('#back'); await page.waitForSelector('.exerciseOpen', { state: 'attached' }); await page.waitForTimeout(1500);
 check('lesson shows all ticked and Complete.', JSON.stringify(await ticks()) === '[true,true,true]' && (await page.textContent('.exerciseVerdict')) === 'Complete.');
 await page.screenshot({ path: `${shots}/lesson-exercises2.png` });
 
@@ -105,17 +134,22 @@ check('scale exercise reopens the saved scale', (await page.inputValue('#scaleNa
 await page.goto(`${base}/template.html?lesson=lessons/just-intonation.json&section=lab`); await page.waitForTimeout(1600);
 const lab = page.frameLocator('.sectionLayer.active iframe');
 await lab.locator('summary').click(); await lab.locator('.genMelody').first().click();
-await Promise.all([page.waitForURL('**/studio/index.html?lesson=just-intonation'), lab.locator('#sendButton').click()]);
-await page.waitForSelector('.cell');
-check('lab handoff opens the full workstation with the loop', await page.locator('.noteBar').count() === 16 && await page.locator('#scaleCard').isVisible() && await page.locator('#rollCard').isVisible());
-check('full workstation from a lesson: Back to the lesson', (await page.textContent('#barLeft')) === 'Back to the lesson' && await page.locator('#openProjects').isVisible());
-
+await Promise.all([page.waitForURL('**/studio/xenroll.html?lesson=just-intonation'), lab.locator('#sendButton').click()]);
+await ready();
+check('lab opens XenRoll with the loop', await roll.locator('[data-event-id]').count() === 16);
+check('lab link returns to lab', (await page.getAttribute('#back', 'href')).endsWith('section=lab'));
 // --- standalone full workstation, phone width, ivory
 const p2 = await browser.newPage({ viewport: { width: 380, height: 800 }, colorScheme: 'light' });
 p2.on('pageerror', e => errors.push(String(e)));
 await p2.goto(`${base}/studio/index.html?lesson=just-intonation&task=ji-scale`); await p2.waitForSelector('#palette button');
 check('scale builder fits a phone', await p2.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 await p2.screenshot({ path: `${shots}/scale-phone.png`, fullPage: true });
+await p2.goto(`${base}/studio/xenroll.html?lesson=just-intonation&task=ji-chord`);
+await p2.waitForSelector('#action:enabled');
+check('XenRoll fits a phone', await p2.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+await p2.screenshot({ path: `${shots}/roll-phone.png` });
 check('no console or page errors', errors.length === 0, errors.join(' | '));
 await browser.close();
 console.log(`${results.filter(Boolean).length}/${results.length} checks passed`);
+
+if (!results.every(Boolean)) process.exitCode = 1;

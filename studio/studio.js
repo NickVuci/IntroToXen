@@ -431,7 +431,15 @@ function renderTask(p) {
   if (ui.taskDone) {
     const record = progress.tasks(task.lessonId);
     const next = task.all.find(item => record[item.id]?.done !== true);
-    state.append(el('span', 'verdict', 'Complete.'), ` ${next ? `Next: ${next.title}.` : 'Every exercise is done, and so is the lesson.'}`);
+    state.append(el('span', 'verdict', 'Complete.'));
+    if (task.lessonId === 'just-intonation' && ['ji-melody', 'ji-chord'].includes(next?.id)) {
+      const link = el('a', '', next.title);
+      link.href = 'xenroll.html?lesson=just-intonation&task=' + next.id;
+      link.style.color = 'inherit';
+      state.append(' Next: ', link, '.');
+    } else {
+      state.append(next ? ` Next: ${next.title}.` : ' Every exercise is done, and so is the lesson.');
+    }
     return;
   }
   const check = P.checkTask(p, task.criteria);
@@ -605,8 +613,9 @@ function setUpFrame() {
   $('scaleCard').hidden = mode.view === 'roll';
   $('rollCard').hidden = mode.view === 'scale';
   if (mode.task) {
-    document.title = `${mode.task.title} · Studio · Nick Vuci`;
-    $('appName').textContent = mode.view === 'scale' ? 'Studio · Scale' : 'Studio · Piano roll';
+    const jiScale = mode.view === 'scale' && mode.task.lessonId === 'just-intonation';
+    document.title = `${mode.task.title} · ${jiScale ? 'Just Intonation' : 'Studio'} · Nick Vuci`;
+    $('appName').textContent = jiScale ? 'JI scale' : mode.view === 'scale' ? 'Studio · Scale' : 'Studio · Piano roll';
     $('taskBack').href = mode.task.back;
     left.textContent = 'Exercises';
     left.addEventListener('click', () => { transport.stop(); window.location.href = mode.task.back; });
