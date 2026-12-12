@@ -217,7 +217,11 @@ export function summarize(project) {
  * Returns { done, missing: [plain sentences] }.
  */
 export function checkTask(project, criteria = {}) {
-  const s = summarize(project), missing = [];
+  return checkSummary(summarize(project), criteria);
+}
+
+export function checkSummary(s, criteria = {}) {
+  const missing = [];
   if (criteria.minScale && s.exactScaleSize < criteria.minScale) missing.push(`The scale needs ${criteria.minScale} just intervals, counting 1/1. It has ${s.exactScaleSize}.`);
   if (criteria.minChord && s.chord.length < criteria.minChord) missing.push(`The Chords lane needs ${criteria.minChord} different notes sounding together. The fullest chord has ${s.chord.length}.`);
   if (criteria.minMelodyNotes && s.melodyNotes < criteria.minMelodyNotes) missing.push(`The melody needs ${criteria.minMelodyNotes} notes. It has ${s.melodyNotes}.`);

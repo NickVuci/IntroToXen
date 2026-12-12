@@ -325,8 +325,9 @@
         // The studio records the tick; this page reads it on return.
         checkbox.dataset.task = asText(item.task);
         const view = (item.studio ?? item.workstation)?.view === "scale" ? "scale" : "roll";
-        const open = el("a", "exerciseOpen", view === "scale" ? "Open the scale builder" : "Open the piano roll");
-        open.href = `studio/index.html?lesson=${encodeURIComponent(lessonId)}&task=${encodeURIComponent(asText(item.task))}`;
+        const xen = lessonId === "just-intonation" && view === "roll";
+        const open = el("a", "exerciseOpen", view === "scale" ? "Open the scale builder" : xen ? "Open XenRoll" : "Open the piano roll");
+        open.href = `studio/${xen ? "xenroll" : "index"}.html?lesson=${encodeURIComponent(lessonId)}&task=${encodeURIComponent(asText(item.task))}`;
         row.append(open);
       }
       checklist.appendChild(row);
@@ -432,7 +433,7 @@
         postToCompose({ type: "lesson-handoff" });
         goTo(composeIndex());
       } else {
-        window.location.href = `studio/index.html?lesson=${encodeURIComponent(lessonId)}`;
+        window.location.href = `studio/${lessonId === "just-intonation" ? "xenroll" : "index"}.html?lesson=${encodeURIComponent(lessonId)}`;
       }
     }
   });
