@@ -450,7 +450,16 @@
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   }
 
+  const arrange = document.querySelector(".arrangeMap");
+  arrange?.addEventListener("click", () => {
+    const enabled = conceptMap.classList.toggle("arranging");
+    arrange.setAttribute("aria-pressed", String(enabled));
+    arrange.textContent = enabled ? "Finish arranging" : "Arrange map";
+  });
+
   function startDrag(event, id) {
+    if (event.pointerType === "touch" && matchMedia("(pointer:coarse)").matches &&
+        !conceptMap.classList.contains("arranging")) return;
     if (event.button !== 0 || drag) return;
     const body = bodies.get(id);
     const p = pointerInMap(event);
@@ -569,15 +578,19 @@
       eyebrow.className = "eyebrow";
       eyebrow.textContent = "Where to begin";
       const text = document.createElement("p");
-      text.textContent = "Start with pitch, or jump to whatever you already know. Choose any concept on the map to see its key ideas and open its lesson.";
+      text.textContent = "Try the Just Intonation lesson, or choose a concept on the map to explore its key ideas.";
       const start = document.createElement("button");
       start.type = "button";
-      start.className = "btn primary";
+      start.className = "btn second";
       start.textContent = "Pitch";
       start.addEventListener("click", () => selectNode("pitch"));
       const actions = document.createElement("div");
       actions.className = "inspectorActions";
-      actions.appendChild(start);
+      const ji = document.createElement("a");
+      ji.className = "btn primary";
+      ji.href = nodeById.get("just-intonation").lesson;
+      ji.textContent = "Just Intonation";
+      actions.append(ji, start);
       empty.append(eyebrow, text, actions);
       inspector.appendChild(empty);
       return;
@@ -659,6 +672,10 @@
   function selectNode(id) {
     selectedId = id;
     render();
+    if (inspector && matchMedia("(max-width: 860px)").matches) {
+      inspector.scrollIntoView({block: "nearest"});
+      inspector.querySelector("a")?.focus({preventScroll: true});
+    }
   }
 
   function toggleComplete(id) {
@@ -691,6 +708,10 @@
   });
   document.fonts?.ready.then(() => { fitNames(); measure(); });
 
+  window.addEventListener("pageshow", () => {
+    completed = readCompleted();
+    render();
+  });
   build();
   render();
   draw();

@@ -7,22 +7,22 @@
       "label": "Title",
       "showLabel": false,
       "heading": "Just Intonation",
-      "body": "",
-      "startButton": "Start lesson"
+      "body": "Listen to three pitches whose frequencies are in the ratio 4 : 5 : 6. Then build a scale and write your own music with it.",
+      "startButton": "Watch the lesson"
     },
     "animation": {
       "enabled": true,
       "label": "Animation",
-      "file": "animations/just-intonation.html?v=20261107-ji-hexad-arpeggio",
+      "file": "animations/just-intonation.html?v=mobile1",
       "word": "ratios",
       "durationMs": 76200,
       "startButton": "Start animation",
-      "nextButton": "Next section"
+      "nextButton": "Try the lab"
     },
     "lab": {
       "enabled": true,
       "label": "Lab",
-      "file": "applets/just-intonation.html",
+      "file": "applets/just-intonation.html?v=mobile1",
       "prompt": "Try mapping simple ratios onto a scale.",
       "ariaLabel": "Explore just intonation ratios"
     },
@@ -58,7 +58,7 @@
           "kind": "make",
           "task": "ji-scale",
           "title": "Make a JI scale",
-          "body": "Build a scale from the intervals of the 15-odd-limit, or start from a preset such as Ptolemy's intense diatonic and change it. It needs at least five notes, counting 1/1. Save the scale when it sounds right; the next exercises use it.",
+          "body": "Choose at least five ratios, including 1/1, or edit a preset. Save your scale to use it in XenRoll.",
           "criteria": {
             "minScale": 5
           },
@@ -70,7 +70,7 @@
           "kind": "make",
           "task": "ji-melody",
           "title": "Write a melody in a JI scale",
-          "body": "The piano roll holds your saved scale over a 1/1 drone, eight bars of 4/4. Write a melody of at least eight notes that uses at least four different pitches and comes to rest on one or two clear ratios. Export it to finish.",
+          "body": "Write eight or more notes using at least four pitches. Try ending on 1/1 over the drone. Export your melody to finish.",
           "criteria": {
             "minMelodyNotes": 8,
             "minMelodyIntervals": 4
@@ -86,7 +86,7 @@
           "kind": "find",
           "task": "ji-chord",
           "title": "Find a chord in a JI scale",
-          "body": "On the Chords lane, sound three or more notes of your scale together over the drone and read the ratios they form above 1/1. A still, beatless chord such as 4:5:6 (1/1, 5/4, 3/2) is the sound to look for. Save to finish.",
+          "body": "Stack at least three pitches and save the chord. Try 1/1, 5/4 and 3/2 to hear 4 : 5 : 6 again.",
           "criteria": {
             "minChord": 3
           },

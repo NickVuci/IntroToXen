@@ -61,9 +61,6 @@
   let sections = [];
   let navDots = [];
   let current = 0;
-  let locked = false;
-  let touchStartY = 0;
-  let touchStartX = 0;
   let animationRaf = null;
   let animationStart = 0;
   let animationProgress = 0;
@@ -114,6 +111,8 @@
     const node = el("section", "sectionLayer");
     node.dataset.section = asText(label);
     node.dataset.sectionType = type;
+    node.setAttribute("aria-label", label);
+    node.tabIndex = -1;
     node.appendChild(content);
     return node;
   }
@@ -138,6 +137,43 @@
     const node = el("div", "note emptyNote");
     node.setAttribute("aria-hidden", "true");
     return node;
+  }
+
+  // Each line spans the same time, so its cycles show the audible ratio.
+  function triad() {
+    const group = el("div", "triad");
+    const chart = document.createElementNS(SVG_NS, "svg");
+    chart.setAttribute("viewBox", "0 0 320 150");
+    chart.setAttribute("aria-hidden", "true");
+    for (const [row, cycles] of [4, 5, 6].entries()) {
+      const line = document.createElementNS(SVG_NS, "path");
+      const points = [];
+      for (let x = 0; x <= 320; x++) {
+        const y = 25 + row * 50 - 19 * Math.sin(x * cycles * Math.PI / 160);
+        points.push(x + "," + y.toFixed(2));
+      }
+      line.setAttribute("d", "M" + points.join(" L"));
+      chart.append(line);
+      appendText(group, "span", ["1/1", "5/4", "3/2"][row]);
+    }
+    group.prepend(chart);
+    const hear = button("Hear the chord", "audition");
+    hear.prepend(icon("", "M7 4v16l13-8z"));
+    const notice = el("small", "notice");
+    notice.setAttribute("role", "status");
+    hear.onclick = async () => {
+      try {
+        window.XenAudio.stopNotes();
+        const played = await Promise.all([220, 275, 330].map(frequency =>
+          window.XenAudio.playTone({frequency, duration: 1.7, gain: 0.09})));
+        if (!played.every(Boolean)) throw Error();
+        notice.textContent = "";
+        group.classList.remove("sounding");
+        requestAnimationFrame(() => group.classList.add("sounding"));
+      } catch { notice.textContent = "Audio unavailable. Tap to try again."; }
+    };
+    group.append(hear, notice);
+    return group;
   }
 
   function renderTitle(config) {
@@ -192,7 +228,9 @@
     spacer.setAttribute("aria-hidden", "true");
     const actions = el("div", "heroActions");
     actions.appendChild(button(config.startButton, "primary startLessonButton"));
-    card.append(titleHeader, titleBody, spacer, actions);
+    card.append(titleHeader);
+    if (lessonId === "just-intonation") card.append(triad());
+    card.append(titleBody, spacer, actions);
     return section("title", config.label, card);
   }
 
@@ -216,6 +254,10 @@
       button(config.startButton, "primary startAnimationButton"),
       button(config.nextButton, "primary hidden animationNextButton")
     );
+    const poster = el("div", "poster");
+    appendText(poster, "span", "WATCH  /  " + clock(Number(anim.dataset.durationMs)));
+    appendText(poster, "h2", document.title);
+    overlay.prepend(poster);
     anim.appendChild(overlay);
 
     const timelinePanel = el("div", "timelinePanel");
@@ -243,7 +285,8 @@
       icon("soundIcon", "M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.2-3.87v7.74A4.5 4.5 0 0 0 16.5 12zm-2.2-8.25v2.06a7 7 0 0 1 0 12.38v2.06a9 9 0 0 0 0-16.5z"),
       icon("mutedIcon", "M4 9v6h4l5 4V5L8 9H4zm13.59 3L20 9.59 18.41 8 16 10.41 13.59 8 12 9.59 14.41 12 12 14.41 13.59 16 16 13.59 18.41 16 20 14.41z")
     );
-    timelineControls.append(playPause, sound);
+    const time = el("span", "time");
+    timelineControls.append(playPause, time, sound);
     timelinePanel.append(timeline, timelineControls);
     inner.append(header(config.label), stage(anim), timelinePanel);
     return section("animation", config.label, inner);
@@ -275,7 +318,7 @@
     const inner = el("div", "sectionInner");
     const box = el("div", "qaBox");
     const prompt = el("div", "qaPrompt");
-    appendText(prompt, "div", config.label, "eyebrow qaSectionEyebrow");
+    appendText(prompt, "div", config.choices?.length ? "Quick quiz" : config.label, "eyebrow qaSectionEyebrow");
     appendText(prompt, "div", config.questionTitle, "qaQuestionLabel");
     appendText(prompt, "h2", config.question, "qaQuestionText");
     if (config.hint) appendText(prompt, "p", config.hint, "qaHint");
@@ -301,6 +344,9 @@
       box.append(prompt, reveal, answer);
     }
 
+    const feedback = el("p", "qaFeedback");
+    feedback.setAttribute("role", "status");
+    box.append(feedback);
     inner.append(header(config.label), stage(box), emptyNote());
     return section("qa", config.label, inner);
   }
@@ -310,16 +356,19 @@
     const checklist = el("div", "exerciseChecklist");
     const items = Array.isArray(config.items) && config.items.length ? config.items : defaults.exercises.items;
     items.forEach((item, index) => {
-      const row = el("label", "exerciseItem");
+      const row = el("article", "exerciseItem");
+      row.dataset.order = String(index + 1).padStart(2, "0");
       const checkbox = el("input");
       checkbox.type = "checkbox";
       checkbox.setAttribute("aria-label", asText(item?.title, `Exercise ${index + 1}`));
-      // Every exercise remembers its tick. One with a "task" is also ticked by the studio.
+      // Remember progress whether marked here or completed in the editor.
       checkbox.dataset.exercise = asText(item?.task, `exercise-${index + 1}`);
-      const text = el("span", "exerciseText");
+      const text = el("div", "exerciseText");
+      const mark = el("label", "mark");
+      mark.append(checkbox, el("span", "", "Done"));
       appendText(text, "strong", item?.title ?? `Exercise ${index + 1}`);
       appendText(text, "p", item?.body ?? "");
-      row.append(checkbox, text);
+      row.append(text, mark);
       if (item?.task) {
         // The exercise opens the part of the studio it needs, set up for this task.
         // The studio records the tick; this page reads it on return.
@@ -328,6 +377,7 @@
         const xen = lessonId === "just-intonation" && view === "roll";
         const open = el("a", "exerciseOpen", view === "scale" ? "Open the scale builder" : xen ? "Open XenRoll" : "Open the piano roll");
         open.href = `studio/${xen ? "xenroll" : "index"}.html?lesson=${encodeURIComponent(lessonId)}&task=${encodeURIComponent(asText(item.task))}`;
+        open.setAttribute("aria-label", open.textContent + " · " + item.title);
         row.append(open);
       }
       checklist.appendChild(row);
@@ -335,7 +385,10 @@
     const verdict = el("p", "exerciseVerdict");
     verdict.setAttribute("aria-live", "polite");
     const wrap = el("div", "exerciseWrap");
-    wrap.append(checklist, verdict);
+    const heading = el("div", "tasksHeading");
+    appendText(heading, "h2", config.label);
+    heading.append(el("span", "taskCount"));
+    wrap.append(heading, checklist, verdict);
     inner.append(header(config.label), stage(wrap), emptyNote());
     return section("exercises", config.label, inner);
   }
@@ -383,7 +436,14 @@
 
   function refreshCompletion() {
     const verdict = document.querySelector(".exerciseVerdict");
-    if (!verdict || !progress) return;
+    if (!verdict) return;
+    const boxes = exerciseBoxes();
+    const count = boxes.filter(box => box.checked).length;
+    document.querySelector(".taskCount").textContent = count + " of " + boxes.length + " done";
+    const rows = document.querySelectorAll(".exerciseItem");
+    const next = boxes.findIndex(box => !box.checked);
+    rows.forEach((row, index) => row.classList.toggle("upNext", index === next));
+    if (!progress) return;
     const ids = taskIds();
     const done = progress.allDone(lessonId, ids);
     if (done) progress.complete(lessonId);
@@ -393,15 +453,16 @@
 
   function recordExercise(box, extra = {}) {
     if (!progress) return;
-    progress.setTask(lessonId, box.dataset.exercise, { done: box.checked, ...extra });
+    const saved = progress.tasks(lessonId)[box.dataset.exercise];
+    progress.setTask(lessonId, box.dataset.exercise, { ...saved, done: box.checked, ...extra });
+    if (!box.checked && box.dataset.task) progress.uncomplete(lessonId);
     refreshCompletion();
   }
 
-  function bindExercises() {
+  function readExercises() {
     const record = progress ? progress.tasks(lessonId) : {};
     exerciseBoxes().forEach(box => {
       box.checked = record[box.dataset.exercise]?.done === true;
-      box.addEventListener("change", () => recordExercise(box));
     });
     refreshCompletion();
   }
@@ -465,6 +526,15 @@
       .map(type => ({ type, config: { ...defaults[type], ...sourceSections[type] } }));
   }
 
+  const navigation = {
+    title: ["Intro", "M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14"],
+    animation: ["Watch", "M4 3h16q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V5q0-2 2-2zM10 8l6 4-6 4z"],
+    lab: ["Lab", "M2 12h4l3-9 5 18 4-12 2 3h2"],
+    exercises: ["Exercises", "M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4M4 16l4 4"],
+    compose: ["Write", "M9 17V5l12-2v12M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0M21 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0"],
+    qa: ["Quiz", "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M7 12l3 3 7-7"]
+  };
+
   function renderLesson(lesson) {
     const visible = enabledSections(lesson);
     if (!visible.length) throw new Error("This lesson has no enabled sections.");
@@ -477,11 +547,14 @@
 
     visible.forEach(({ type, config }, index) => {
       const rendered = renderers[type](config);
+      rendered.id = "section-" + type;
       if (index === 0) rendered.classList.add("active");
       shell.appendChild(rendered);
 
       const dot = button("", "dot");
-      dot.setAttribute("aria-label", `Go to ${asText(config.label, type)}`);
+      const [label, path] = navigation[type];
+      dot.append(icon("", path), el("span", "", label));
+      dot.setAttribute("aria-controls", rendered.id);
       dotsNav.appendChild(dot);
     });
   }
@@ -497,9 +570,17 @@
     animationControls.frame.contentWindow.postMessage({ type, ...detail }, "*");
   }
 
+  function clock(ms) {
+    const seconds = Math.floor(ms / 1000);
+    return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+  }
+
   function updateMediaControls() {
     if (!animationControls) return;
     const playing = animationControls.stage.classList.contains("running");
+    if (playing === animationControls.wasPlaying && animationMuted === animationControls.wasMuted) return;
+    animationControls.wasPlaying = playing;
+    animationControls.wasMuted = animationMuted;
     animationControls.playPause.classList.toggle("playing", playing);
     animationControls.playPause.setAttribute("aria-label", playing ? "Pause animation" : "Play animation");
     animationControls.sound.classList.toggle("muted", animationMuted);
@@ -509,8 +590,15 @@
   function setAnimationProgress(progress) {
     if (!animationControls) return;
     animationProgress = clamp(progress, 0, 1);
+    const time = clock(animationProgress * animationControls.durationMs) + " / " + clock(animationControls.durationMs);
+    if (animationControls.time.textContent !== time) {
+      animationControls.time.textContent = time;
+      animationControls.timeline.setAttribute("aria-valuetext", time);
+    }
+    animationControls.stage.classList.toggle("started", animationProgress > 0 || animationControls.stage.classList.contains("running"));
+    animationControls.start.classList.toggle("hidden", animationControls.stage.classList.contains("started"));
     animationControls.timeline.value = String(Math.round(animationProgress * 1000));
-    animationControls.timeline.style.setProperty("--timeline-pct", `${animationProgress * 100}%`);
+
     if (animationControls.word) {
       animationControls.word.style.opacity = String(animationOpacity(animationProgress));
     }
@@ -536,30 +624,24 @@
     updateMediaControls();
   }
 
-  function resetAnimationSection() {
-    if (!animationControls) return;
-    stopAnimationPlayback();
-    animationControls.stage.classList.remove("finished");
-    animationControls.start.classList.remove("hidden");
-    animationControls.next.classList.add("hidden");
-    setAnimationProgress(0);
-    postAnimationMessage("lesson-animation-reset");
+  function setFrameActivity(frame, active) {
+    try {
+      frame.contentWindow?.XenAudio?.setActive(active);
+      frame.contentWindow?.postMessage({type: "lesson-visible", active}, location.origin);
+    } catch (_) { /* Cross-origin embeds manage their own audio. */ }
   }
 
   function activateSection(index) {
-    sections.forEach((section, sectionIndex) => {
-      section.querySelectorAll("iframe").forEach(frame => {
-        try {
-          frame.contentWindow?.XenAudio?.setActive(sectionIndex === index);
-        } catch (_) { /* Cross-origin embeds manage their own audio. */ }
-      });
+    sections.forEach((section, i) => {
+      section.inert = i !== index;
+      section.querySelectorAll("iframe").forEach(frame => setFrameActivity(frame, i === index));
     });
-    if (sections[index]?.dataset.sectionType === "animation") {
-      resetAnimationSection();
-    }
+    window.XenAudio?.stopNotes();
   }
 
   function updateNavigation() {
+    document.getElementById("lessonName").textContent = current ? document.title : "Intro to Xen";
+    document.getElementById("position").textContent = (current + 1) + " / " + sections.length;
     navDots.forEach((dot, index) => {
       const active = index === current;
       dot.classList.toggle("active", active);
@@ -572,42 +654,31 @@
     return Math.max(min, Math.min(max, value));
   }
 
-  function goTo(index, allowDuringFade = false) {
+  function goTo(index, push = true) {
     const next = clamp(index, 0, sections.length - 1);
     if (next === current) return;
-    if (locked && !allowDuringFade) return;
-
-    locked = true;
-    const previous = current;
     stopAnimationPlayback();
+    sections[current].classList.remove("active");
     current = next;
-
-    sections.forEach((section, sectionIndex) => {
-      if (sectionIndex !== previous && sectionIndex !== current) {
-        section.classList.remove("active", "leaving");
-      }
-    });
-
-    sections[previous].classList.remove("active");
-    sections[previous].classList.add("leaving");
-    sections[current].classList.add("active");
-    sections[current].classList.remove("leaving");
+    const active = sections[current];
+    active.classList.add("active");
     activateSection(current);
     updateNavigation();
-
-    window.setTimeout(() => {
-      sections[previous].classList.remove("leaving");
-      locked = false;
-    }, 1220);
+    if (push) {
+      const url = new URL(location.href);
+      url.searchParams.set("section", active.dataset.role || active.dataset.sectionType);
+      history.pushState(null, "", url);
+    }
+    if (!dotsNav.contains(document.activeElement)) active.focus({preventScroll: true});
   }
 
-  function next(allowDuringFade = false) {
-    goTo(current + 1, allowDuringFade);
+  function followAddress() {
+    const wanted = new URLSearchParams(location.search).get("section");
+    const start = sections.findIndex(section => (section.dataset.role || section.dataset.sectionType) === wanted);
+    goTo(Math.max(0, start), false);
   }
-
-  function back(allowDuringFade = false) {
-    goTo(current - 1, allowDuringFade);
-  }
+  function next() { goTo(current + 1); }
+  function back() { goTo(current - 1); }
 
   function playAnimationFromCurrentPosition() {
     if (!animationControls) return;
@@ -645,56 +716,20 @@
     playAnimationFromCurrentPosition();
   }
 
-  window.addEventListener("wheel", event => {
-    if (!sections.length) return;
-    if (locked) return;
-    if (Math.abs(event.deltaY) < 24) return;
-    event.preventDefault();
-    if (event.deltaY > 0) next();
-    else back();
-  }, { passive: false });
-
+  // Native scrolling and pinch zoom belong to the reader. Only explicit
+  // navigation changes sections. Leave buttons, links and sliders their keys.
   window.addEventListener("keydown", event => {
-    if (!sections.length) return;
-    const tag = document.activeElement?.tagName?.toLowerCase();
-    if (tag === "input" || tag === "textarea") return;
-
-    if (["ArrowDown", "ArrowRight", "PageDown", " "].includes(event.key)) {
-      event.preventDefault();
-      next(true);
-    }
-
-    if (["ArrowUp", "ArrowLeft", "PageUp"].includes(event.key)) {
-      event.preventDefault();
-      back(true);
-    }
-
-    if (event.key === "Home") {
-      event.preventDefault();
-      goTo(0, true);
-    }
-
-    if (event.key === "End") {
-      event.preventDefault();
-      goTo(sections.length - 1, true);
-    }
+    if (!sections.length || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey ||
+        event.target.closest("input, textarea, select, button, a, [contenteditable]")) return;
+    if (event.key === "ArrowRight") next();
+    else if (event.key === "ArrowLeft") back();
+    else return;
+    event.preventDefault();
   });
-
-  window.addEventListener("touchstart", event => {
-    const touch = event.changedTouches[0];
-    touchStartY = touch.clientY;
-    touchStartX = touch.clientX;
-  }, { passive: true });
-
-  window.addEventListener("touchend", event => {
-    if (!sections.length) return;
-    const touch = event.changedTouches[0];
-    const dy = touch.clientY - touchStartY;
-    const dx = touch.clientX - touchStartX;
-    if (Math.abs(dy) < 54 || Math.abs(dy) < Math.abs(dx)) return;
-    if (dy < 0) next();
-    else back();
-  }, { passive: true });
+  window.addEventListener("popstate", followAddress);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopAnimationPlayback();
+  });
 
   function addRipple(event, labSurface) {
     const rect = labSurface.getBoundingClientRect();
@@ -712,18 +747,14 @@
     sections = Array.from(document.querySelectorAll(".sectionLayer"));
     navDots = Array.from(document.querySelectorAll(".bottomDots .dot"));
     current = 0;
-    locked = false;
+
     animationControls = null;
     animationProgress = 0;
     animationMuted = false;
 
     sections.forEach((section, index) => {
       section.querySelectorAll("iframe").forEach(frame => {
-        frame.addEventListener("load", () => {
-          try {
-            frame.contentWindow?.XenAudio?.setActive(index === current);
-          } catch (_) { /* Cross-origin embeds manage their own audio. */ }
-        });
+        frame.addEventListener("load", () => setFrameActivity(frame, index === current));
       });
     });
 
@@ -731,7 +762,10 @@
       dot.addEventListener("click", () => goTo(index));
     });
 
-    document.querySelector(".startLessonButton")?.addEventListener("click", next);
+    document.querySelector(".startLessonButton")?.addEventListener("click", () => {
+      next();
+      if (sections[current].dataset.sectionType === "animation" && animationControls) toggleAnimationPlayback();
+    });
 
     const animationStage = document.querySelector(".animationStage");
     if (animationStage) {
@@ -742,6 +776,7 @@
         start: animationStage.querySelector(".startAnimationButton"),
         next: animationStage.querySelector(".animationNextButton"),
         timeline: document.querySelector(".animationTimeline"),
+        time: document.querySelector(".timelineControls .time"),
         playPause: document.querySelector(".playPauseButton"),
         sound: document.querySelector(".soundButton"),
         durationMs: asPositiveNumber(animationStage.dataset.durationMs, defaults.animation.durationMs)
@@ -766,6 +801,9 @@
       });
       animationControls.frame?.addEventListener("load", () => {
         postAnimationMessage("lesson-animation-progress", { progress: animationProgress });
+        if (animationStage.classList.contains("running")) {
+          postAnimationMessage("lesson-animation-play", {progress: animationProgress});
+        }
       });
       setAnimationProgress(0);
       updateMediaControls();
@@ -782,9 +820,11 @@
 
     document.querySelectorAll(".showAnswerButton").forEach(showAnswerButton => {
       const answer = showAnswerButton.parentElement?.querySelector(".qaAnswer");
+      showAnswerButton.setAttribute("aria-expanded", "false");
       showAnswerButton.addEventListener("click", () => {
         const visible = answer?.classList.toggle("visible");
         showAnswerButton.textContent = visible ? "Hide answer" : "Show answer";
+        showAnswerButton.setAttribute("aria-expanded", String(visible));
         showAnswerButton.classList.toggle("active", Boolean(visible));
       });
     });
@@ -801,60 +841,29 @@
           });
           choice.classList.add("selected", isCorrect ? "correct" : "incorrect");
           choice.setAttribute("aria-pressed", "true");
+          const feedback = choiceList.closest(".qaBox").querySelector(".qaFeedback");
+          feedback.textContent = isCorrect ? "Correct. " + (lessonId === "just-intonation" ? "A pure fifth, for example, has a frequency ratio of 3/2." : "Well done.") : "Try again. Choose another answer.";
+          feedback.classList.toggle("correct", isCorrect);
+          feedback.scrollIntoView({block:"nearest"});
         });
       });
     });
 
-    fitAllQa();
-    if (document.fonts?.ready) document.fonts.ready.then(fitAllQa);
-    if (window.ResizeObserver) {
-      const observer = new ResizeObserver(() => fitAllQa());
-      document.querySelectorAll(".sectionLayer[data-section-type=\"qa\"] .placeholderBox").forEach(box => observer.observe(box));
-    } else {
-      window.addEventListener("resize", fitAllQa);
-    }
-
-    bindExercises();
+    exerciseBoxes().forEach(box => box.addEventListener("change", () => recordExercise(box)));
+    readExercises();
+    window.addEventListener("pageshow", event => {
+      if (event.persisted) {
+        readExercises();
+        followAddress();
+      }
+    });
+    window.addEventListener("storage", event => {
+      if (event.key === "nv:progress:tasks:" + lessonId || event.key === null) readExercises();
+    });
     updateNavigation();
     activateSection(current);
 
-    // ?section=exercises (on the way back from the studio) opens that section directly.
-    const wanted = new URLSearchParams(window.location.search).get("section");
-    const start = wanted ? sections.findIndex(section => (section.dataset.role || section.dataset.sectionType) === wanted) : -1;
-    if (start > 0) goTo(start, true);
-  }
-
-  // Shrink each Q&A until the question, choices and (revealed) answer fit the frame, so it never scrolls.
-  // It is sized as if the answer were already showing, so revealing it never makes the content overflow.
-  const QA_FIT_MIN = 0.2, QA_FIT_MARGIN = 6; // px kept free so rounding never tips it over
-  function qaFits(box, frame) {
-    const available = frame.getBoundingClientRect().height - QA_FIT_MARGIN;
-    return box.getBoundingClientRect().height <= available && box.scrollHeight <= available && box.scrollWidth <= box.clientWidth;
-  }
-  function fitQa(box) {
-    const frame = box.parentElement;
-    if (!frame || !frame.clientHeight) return;
-    box.classList.add("qaMeasuring");
-    box.style.maxHeight = "none";
-    let low = QA_FIT_MIN, high = 1, best = QA_FIT_MIN;
-    box.style.setProperty("--qa-fit", "1");
-    if (qaFits(box, frame)) {
-      best = 1;
-    } else {
-      for (let i = 0; i < 10; i += 1) {
-        const mid = (low + high) / 2;
-        box.style.setProperty("--qa-fit", mid.toFixed(4));
-        if (qaFits(box, frame)) { best = mid; low = mid; } else { high = mid; }
-      }
-    }
-    box.style.setProperty("--qa-fit", best.toFixed(4));
-    box.style.maxHeight = "";
-    box.classList.remove("qaMeasuring");
-  }
-  let qaFitFrame = 0;
-  function fitAllQa() {
-    cancelAnimationFrame(qaFitFrame);
-    qaFitFrame = requestAnimationFrame(() => document.querySelectorAll(".qaBox").forEach(fitQa));
+    followAddress();
   }
 
   async function init() {
