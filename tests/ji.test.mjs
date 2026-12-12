@@ -82,3 +82,10 @@ test('the 15-odd-limit set agrees with the platform facade', () => {
   assert.equal(set[0].key, '1/1');
   assert.ok(set.every(i => i.oddLimit <= 15 && i.cents >= 0 && i.cents < 1200));
 });
+
+test('interval details connect JI, ED steps, MOS and the temperament catalog', () => {
+  assert.deepEqual(J.intervalAnalysis(11, 9, [12]).steps, [{ edo: 12, nearest: 3, mapped: 4 }]);
+  assert.deepEqual(J.intervalAnalysis(3, 2, [12]).mos, [2, 3, 5, 7, 12, 17, 29]);
+  assert.ok(J.intervalAnalysis(81, 80, [12]).temperaments.includes('Meantone'));
+  assert.equal(J.oddLimitIntervals(15).flatMap(i => i.pairs).length, 64);
+});

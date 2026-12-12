@@ -549,13 +549,10 @@ function odds(){return ODDS.filter(o=>o<=S.lim)}
 
 let SET=[],MAP=new Map();
 function build(){
-  MAP=new Map();
-  for(const a of odds())for(const b of odds()){
-    const r=octRed(a,b),k=key(r[0],r[1]);
-    if(!MAP.has(k))MAP.set(k,{n:r[0],d:r[1],k,c:cents(r[0],r[1]),ol:oLimit(r[0],r[1]),pl:pLimit(r[0],r[1]),cells:[]});
-    MAP.get(k).cells.push([a,b]);
-  }
-  SET=[...MAP.values()].sort((x,y)=>x.c-y.c);
+  SET=J.oddLimitIntervals(S.lim).map(({n,d,key,cents,oddLimit,primeLimit,pairs})=>({
+    n,d,k:key,c:cents,ol:oddLimit,pl:Math.max(2,primeLimit),cells:pairs
+  }));
+  MAP=new Map(SET.map(x=>[x.k,x]));
 }
 
 /* ---------- audio ---------- */
@@ -1918,15 +1915,22 @@ function renderDock(){
     `<span class="d-actions"><button class="btn pri" id="dTog">▶ Together</button><button class="btn" id="dApart">▶ Apart</button>`+
     `<button class="btn" id="dStop">■ Stop</button><button class="btn" id="dMore" aria-expanded="${more}">${more?"Less":"Details"}</button></span></div>`;
   if(more){
-    let t=`<table><thead><tr><th>EDO</th><th class="num">Steps</th><th class="num">Error</th></tr></thead><tbody>`;
-    EDO_SHOW.forEach(e=>{const st=Math.round(c*e/1200),err=st*1200/e-c;t+=`<tr style="cursor:default"><td class="mono">${e}</td><td class="num mono">${st}</td><td class="num mono">${err>=0?"+":""}${err.toFixed(1)}¢</td></tr>`});
+    const analysis=J.intervalAnalysis(n,d,EDO_SHOW);
+    let t=`<table><thead><tr><th>EDO</th><th class="num">Nearest</th><th class="num">Patent val</th><th class="num">Mapped error</th></tr></thead><tbody>`;
+    for(const {edo,nearest,mapped} of analysis.steps){
+      const err=mapped*1200/edo-c;
+      t+=`<tr style="cursor:default"><td class="mono">${edo}</td><td class="num mono">${nearest}</td>`+
+        `<td class="num mono">${mapped}</td><td class="num mono">${err>=0?"+":""}${fmtC(err)}¢</td></tr>`;
+    }
     t+="</tbody></table>";
     const v=c<70?vanishes(m):null;
     h+=`<div class="d-more"><dl class="kv"><dt>Monzo</dt><dd>${monzoStr(m)}</dd><dt>Primes</dt><dd>2 3 5 7 11 13</dd>`+
       `<dt>Odd parts</dt><dd>${oddPart(n)} : ${oddPart(d)}</dd>`+
       (iv?`<dt>In diamond</dt><dd>${iv.cells.map(([a,b])=>a+"÷"+b).join(", ")}</dd>`:`<dt>In set</dt><dd>outside ${S.lim}-odd-limit</dd>`)+
       (v?`<dt>Vanishes in</dt><dd>${v.length?v.join(" "):"none ≤ 72"}</dd>`:"")+
-      `</dl><div class="scroll-x">${t}</div></div>`;
+      (analysis.mos.length?`<dt>MOS sizes ≤ 31</dt><dd>${analysis.mos.join(" ")}</dd>`:"")+
+      (analysis.temperaments.length?`<dt>Tempered out by</dt><dd>${analysis.temperaments.join(", ")}</dd>`:"")+
+      `</dl><div class="scroll-x">${t}<p class="note">Nearest rounds the interval. The patent val rounds the primes and adds their steps using the monzo.</p></div></div>`;
   }
   const el=document.getElementById("dock");el.innerHTML=h;
   el.querySelector("#dTog").addEventListener("click",()=>playTogether(n,d));
