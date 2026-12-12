@@ -1,17 +1,49 @@
-# Xenharmonic Platform: Project Guide
+# Nick Vuci xenharmonic platform: master plan
 
-The main guiding document for the Nick Vuci xenharmonic platform. It records what the platform is, what has been decided, and what is still open. Last updated 2026-11-11.
+This is the one plan for everything in Nick's xenharmonic repos. It says what the platform is, what has been decided, where the build stands and what comes next. Last updated 2026-12-12.
 
-**End goal:** consolidate everything in Nick's GitHub repos into one core program built on xen-tun-core, preserving as much existing work as possible. User-facing features are kept; the 15-odd-limit atlas stays whole for now and is pruned later. Technical details are left to the developer's (Claude's) judgment and recorded in ARCHITECTURE.md or ROADMAP.md.
+**How plans fit together.** Every other plan document is either a component plan that works inside this one, a status file that reports against it, or history. The [plan register](#plan-register) lists them all. When another document disagrees with this file, this file wins: fix the other document, or change this file first and say so.
+
+**End goal:** consolidate everything in Nick's GitHub repos into one platform on one foundation, XenCore, keeping as much existing work as possible. User-facing features are kept; the 15-odd-limit atlas stays whole for now and is pruned later. Technical details are left to the developer's (Claude's) judgment and recorded in the repo's own docs.
+
+## Where things stand (2026-12-12)
+
+| Phase | Goal | Status |
+| --- | --- | --- |
+| 0 | Settle and test | In progress: Tonnetz merged, this plan written; decisions and the hands-on test session open |
+| 1 | One foundation | Started: lessons compose in XenCore; math, sound and project format still split |
+| 2 | One front door | Not started |
+| 3 | XenCore becomes the Studio | Mostly done for JI; scale builder and retiring `studio/` open |
+| 4 | Fill the Classroom | Not started (19 of 21 lessons still have a placeholder video or lab) |
+| 5 | Practice Room and Library | MVPs exist (ear trainer, 15-limit atlas); no shared engine yet |
+| 6 | Lab and hardware | Started: Generalized Tonnetz sends progressions to XenRoll |
+| 7 | The works | Not started; can start any time |
+
+The last two days (11–12 December) went into XenRoll, the XenCore piano roll: a new layout, tracks, microphone recording, WAV export, a mixer, copy and paste, and links from the JI lesson and Generalized Tonnetz. That work pulled phases 3 and 6 forward. None of it has been checked on a physical phone, by ear or in a DAW yet, which is why the test session in phase 0 comes next.
+
+### Next up, in order
+
+1. **Hands-on test session (phase 0).** XenRoll on your phone, tablet and desktop Safari; XenSound by ear; MIDI export in Reaper, Live and Bitwig; the JI lesson and Tonnetz handoffs. Write the findings down. Also decide whether to keep any part of the two XenRoll redesign commits from 12 December that were rolled back (`d4d788c`, `1ee2d4f`).
+2. **Make the pending decisions** (see [Decisions](#decisions)).
+3. **One project format and one math and sound source (phase 1)**, before more lessons are written.
+4. **Publish the platform at nickvuci.com (phase 2).**
+5. **Fill the Classroom (phase 4)**, in the order given there.
 
 ## What the platform is
 
-A platform on nickvuci.com for learning, exploring, practicing, researching and composing xenharmonic music, built so theory is always tied to hearing and making music. Four environments share one mathematical, musical-data and audio foundation.
+A platform on nickvuci.com for learning, exploring, practicing, researching and composing xenharmonic music, built so theory is always tied to hearing and making music. It has one foundation, one front door, four rooms and a Lab.
 
-1. **Classroom.** A nonlinear concept map. Each concept is one short lesson, and students may enter in any order; prerequisites guide but never lock.
-2. **Studio** (formerly the workstation, at `studio/`). The central creative space, exploration-first rather than a conventional DAW. Discovery comes before arrangement. Piano roll, notation, trackers, lattices and HexBoard layouts are views of the same shared musical objects.
-3. **Practice Room** (`practice/`). Focused training tools (interval, chord and scale recognition, pitch, rhythm, instrument practice) with adaptive difficulty and tracking. Musicianship lives here, not in separate concept nodes. The odd-limit ear trainer is its first tool.
-4. **Reference Library** (`library/`). Searchable, filterable and computational: JI intervals, limits, EDOs, temperaments and commas, MOS, chords, comma pumps. It answers constrained queries with lazy computation rather than huge fixed lists, and its objects transfer into the Studio. Its MVP is the whole 15-odd-limit atlas.
+- **Foundation: XenCore** (NickVuci/XenCore, formerly xen-tun-core). Exact math, musical data, rhythm, transport, sound (XenSound) and the workstation. Everything else takes its math and sound from here.
+- **Front door: nickvuci.com** (NickVuci/Directory). One shared header and theme, links into every room.
+
+The four rooms:
+
+1. **Classroom** (NickVuci/IntroToXen). A nonlinear concept map. Each concept is one short lesson, and students may enter in any order; prerequisites guide but never lock.
+2. **Studio: the XenCore workstation, called XenRoll on screen.** The central creative space, exploration-first rather than a conventional DAW. Piano roll, tracks, tuning and rhythm rails, XenSound instruments, WAV and MIDI export. Notation, trackers, lattices and HexBoard layouts are planned as further views of the same musical objects. IntroToXen's old `studio/` workstation is being retired in its favour.
+3. **Practice Room** (`practice/` in IntroToXen). Focused training (interval, chord and scale recognition, pitch, rhythm, instrument practice) with adaptive difficulty and tracking. The odd-limit ear trainer is its first tool.
+4. **Reference Library** (`library/` in IntroToXen). Searchable, filterable and computational: JI intervals, limits, EDOs, temperaments and commas, MOS, chords, comma pumps. Its MVP is the whole 15-odd-limit atlas.
+
+Plus the **Lab**: a home for experimental and standalone tools that need not meet lesson standards, such as the Temperament Lab, Generalized Tonnetz, the counterpoint engine and future harmonic entropy maps. Adding the Lab as a fifth area is a pending decision. Anything made in the Lab or a room can be sent to the Studio.
 
 ### Framework
 
@@ -33,7 +65,7 @@ Every lesson is built from the JI lesson as its template, is bite-sized and teac
 
 Labs are purpose-built (sliders, drones, Lissajous figures) and need not resemble the Studio; they only share its math and audio. The composition stage is a real Studio project, so a student can open it unchanged in the full Studio. Labs can hand selected discoveries to it.
 
-Example, JI lesson: the composition stage shows a scale builder with 15-limit intervals, a line/bar diagram, presets such as Ptolemy's intense diatonic, play, save and .scl/.kbm export, then a piano roll (8 bars of 4/4) on the saved scale.
+Example, JI lesson: the lab builds a scale from 15-limit intervals with presets such as Ptolemy's intense diatonic, then **Open in XenRoll** loads that scale with a chord loop and a melody loop. The exercises open XenRoll with the task, check the result and tick it off.
 
 Saved fragments, scales, chords, temperaments, comma pumps, layouts and compositions can be reused later. Prior work never constrains new work.
 
@@ -97,6 +129,34 @@ flowchart TD
 
 JI limits are taught as one lesson within JI; individual limits do not get lessons of their own.
 
+### What fills each lesson
+
+Most concepts already have something built that can become the lab or the drill. These matches are proposals; only JI and the harmonic series are done.
+
+| Concept | Lab from | Practice drill | State |
+| --- | --- | --- | --- |
+| Pitch | Harmonic strings, PitchTracker | Pitch matching | Placeholder |
+| Notes | Studio scale view | Singing a note back | Placeholder |
+| Intervals | EdJiRuler, ScaleCircle | Interval recognition | Placeholder |
+| Chords | Generalized Tonnetz chord builder | Chord recognition | Placeholder |
+| Scales | ScaleCircle, scale builder | Scale degrees (UniversalSolfegeTrainer) | Placeholder |
+| JI | Existing JI lab, XenRoll | Odd-limit ear trainer | Complete |
+| Generator | MOS explorer | Hear the generator chain | Placeholder |
+| Period | MOS explorer | Hear the period | Placeholder |
+| MOS | MOS explorer, MosEdoJiCircle, MosAnimation | Large and small steps | Placeholder |
+| Harmonies | Tonality Diamonds player | Chord recognition | Placeholder |
+| Melodies | MOS Melody Engine | Melody dictation | Placeholder |
+| Harmonic series | Existing lab, vf-lab | Partial identification | Own video and lab |
+| Subharmonic series | Existing lab | Partial identification | Lab only, no video |
+| Otonal and utonal | TonalityDiamondApplet | Which of the two | Placeholder |
+| Tonality diamond | TonalityDiamondApplet, trainer lattices | Full odd-limit stages | Placeholder |
+| Commas | SimpleCommaVisualizer, CommaWorkbench | Hear the drift | Placeholder |
+| NEJI | New work (none found) | JI versus near-JI | Placeholder |
+| Temperament | Temperament Workbench, Generalized Tonnetz tempering view | Tempered versus just | Placeholder |
+| RTT | Temperament Lab, CommaWorkbench | Mapping exercises | Placeholder |
+| Equal tunings | EDO explorer, Generalized Tonnetz | Steps of an EDO | Placeholder |
+| Well-temperament | New work (none found) | Compare keys | Placeholder |
+
 ## Scope and conventions
 
 - JI up to the 15-odd-limit.
@@ -107,6 +167,7 @@ JI limits are taught as one lesson within JI; individual limits do not get lesso
 - EDO intervals appear as steps\EDO, then cents, then nearest JI, then standard name (Xen Wiki name if there is no conventional one).
 - No "k-step" terminology.
 - "Generated collections" is the broad category; MOS are a special class, taught after it.
+- Temperament logic follows Keenan and Blumeyer's RTT guide on the Xen Wiki.
 
 These limits are curriculum scope, not engine limits. The engine supports exact rationals, monzos, arbitrary primes and subgroups, any EDO and non-octave periods, and assumes neither 12-TET nor octave equivalence. Where traditions define a term differently, the chosen interpretation is documented.
 
@@ -116,76 +177,228 @@ Five layers; a mathematical operation never depends on a UI component or audio c
 
 - **Mathematical engine:** ratios, intervals, tunings, scales, temperament mappings.
 - **Musical data model:** pitches, intervals, notes, chords, tunings, fragments, tracks, compositions.
-- **Audio engine:** arbitrary-frequency synthesis, scheduling, polyphony, drones, looping; later MIDI, MPE and HexBoard.
+- **Audio engine:** arbitrary-frequency synthesis, scheduling, polyphony, drones, looping, MIDI export; later MPE input and HexBoard.
 - **Application services:** persistence, search, project management, reference lookup, moving material between apps.
-- **User interfaces:** classroom, Studio, practice room, reference library.
+- **User interfaces:** Classroom, Studio, Practice Room, Reference Library, Lab.
 
-Every musical object keeps three things apart: its mathematical identity, its mapping under a tuning, and its realized frequency. Exact JI ratios are never stored only as floats or cents.
+All five layers live in XenCore except the room interfaces. Every musical object keeps three things apart: its mathematical identity, its mapping under a tuning, and its realized frequency. Exact JI ratios are never stored only as floats or cents.
 
-### Decisions
+### How the pieces connect today
 
-- **Hosting:** free GitHub Pages for now.
-- **Core logic:** xen-tun-core (TypeScript) is the main logic of the suite, as self-sufficient as possible. It covers the math engine and at least part of the musical data model, built to one JS file imported by plain-JavaScript pages.
+- **Lessons to the Studio:** `studio/xenroll.html` in IntroToXen frames the live XenCore workstation (`/XenCore/workstation/?xen-lesson=<id>`), passes the lesson's scale and task, and checks the result with `shared/xen/lesson-roll.js`. `studio/index.html` redirects there.
+- **Generalized Tonnetz to the Studio:** a progression link opens in XenRoll as native Bass and Chords tracks (Tonnetz 1.0, XenCore `1108bb3`).
+- **Math and sound in IntroToXen:** still a vendored `shared/xen-tune-core.browser.js` and `audio/synth.js`. XenCore builds the same bundle (`npm run build:web`) and has its own sound engine, XenSound. Phase 1 moves IntroToXen onto XenCore's.
+- **Project formats:** XenCore uses `xen-workstation-project-v1`. IntroToXen's old Studio used `xen-project` v1 (`.xenproj.json`). Phase 1 picks one.
+
+### Technical decisions
+
+- **Hosting:** free GitHub Pages under nickvuci.com. Directory owns the domain; IntroToXen and XenCore are served beside it, and Generalized Tonnetz has its own subdomain.
+- **Foundation:** XenCore is the main logic of the suite, as self-sufficient as possible. It is TypeScript built to plain JavaScript bundles that pages import.
 - **UI:** plain JavaScript throughout; no React.
-- **One source for math and sound:** pages take interval math from `shared/xen/` (`tuning.js` for stored interval text, `ji.js` for fast small-number JI, both on xen-tune-core) and play through `audio/synth.js`, adding their own timbres with `XenAudio.defineVoice`. No page keeps its own copy. The one exception is the Practice Room's microphone pitch tracker, which needs a separate input-only audio context.
-- **Storage:** progress and saved work live client-side. Single projects already export and import (.xenproj.json); a whole-session export/import is still to build.
+- **Studio:** the XenCore workstation (XenRoll) is the Studio. Settled in practice by IntroToXen PR #9 on 12 December 2026.
+- **One source for math and sound:** no page keeps its own copy. Until phase 1 lands, IntroToXen pages take math from `shared/xen/` and sound from `audio/synth.js`. The one exception is the Practice Room's microphone pitch tracker, which needs a separate input-only audio context.
+- **Storage:** progress and saved work live client-side. Single projects export and import; a whole-session export and import is still to build.
+- **Exports:** XenCore exports WAV and three MIDI modes (MPE, split tracks with pitch bend, notes with .scl/.kbm/.tun) for Reaper, Live and Bitwig.
 - **Lab completion:** each lab defines its own completion task.
 - **Wiki:** the Xen Wiki is the only wiki linked.
-- **Site layout (IntroToXen):** concept map at `index.html`, lessons in `lessons/` (rendered by `template.html`), labs in `applets/`, videos in `animations/`, rooms in `library/`, `practice/` and `studio/`, shared code in `shared/`. The concept map page's header links to all three rooms. `workstation/` only redirects to `studio/`.
-- **Repo:** the MVP is built here in IntroToXen, then copied into `Directory/playground/`.
-- **Licences:** MIT for IntroToXen, xen-tun-core, TemperamentExplorer and Directory.
+- **Site layout (IntroToXen):** concept map at `index.html`, lessons in `lessons/` (rendered by `template.html`), labs in `applets/`, videos in `animations/`, rooms in `library/`, `practice/` and `studio/`, shared code in `shared/`. `workstation/` and `studio/index.html` only redirect.
+- **Licences:** MIT for IntroToXen, XenCore, TemperamentExplorer and Directory (licence files still missing in TemperamentExplorer and Directory). Generalized Tonnetz keeps its own non-commercial licence.
 - **Pitch rule:** degree notes over an exact-text scale, with direct-interval notes allowed.
+- **Brand:** Nick Vuci house style, logo linking to nickvuci.com except on the homepage, light and dark themes on every page.
 
 ### Lab embedding
 
-Existing labs run unchanged in an iframe on the lesson page and report through a small shared script, `shared/lab-bridge.js`.
+Existing labs run unchanged in an iframe on the lesson page and report through a small shared script, `shared/lab-bridge.js` (still to build; the JI lab uses a one-off handoff today).
 
 - Labs send `ready`, `progress` and `complete` messages (postMessage) carrying the lesson id and a schema version.
 - The lab decides what counts as complete.
 - The lesson page checks the sender's origin, writes completion to the session store, and the concept map reads that store.
 - The same bridge lets a lab hand chosen ratios or scales to the composition stage.
-- The composition stage is not an iframe lab: it is the Studio page loaded with a lesson config (preset scale, hidden panels), saving to the same session store.
+- The composition stage is not an iframe lab: it is the Studio loaded with a lesson config (preset scale, hidden panels), saving to the same session store.
 
-Iframes keep working applets intact, isolate each lab's CSS and audio context, and need no build step. The cost is that each lab loads its own audio context and math bundle until rebuilt. A lab on another origin (e.g. the ear trainer on github.io) syncs by postMessage only.
+Iframes keep working applets intact, isolate each lab's CSS and audio context, and need no build step. The cost is that each lab loads its own audio context and math bundle until rebuilt.
 
 ### Development policy
 
-- Check open-source options before building (SonicWeave, Temperaments library, xen-dev-utils, Moment of Symmetry, sw-synth, xen-midi, Scale Workshop, the RTT library). They serve as independent checks of xen-tun-core's results, not dependencies; an adapter layer applies only if one is ever adopted.
-- Classify existing code as reuse, refactor, wrap, replace or retire. Nothing is deleted before its replacement is verified.
-- Keep AGENTS.md, ARCHITECTURE.md and ROADMAP.md accurate.
+- Check open-source options before building (SonicWeave, Temperaments library, xen-dev-utils, Moment of Symmetry, sw-synth, xen-midi, Scale Workshop, the RTT library). They serve as independent checks of XenCore's results, not dependencies.
+- Classify existing code as reuse, refactor, wrap, replace or retire. Nothing is deleted before its replacement is verified. "Mine, then archive" means move the useful parts first.
+- XenCore's own working rules are in its `AGENTS.md` and `docs/DEVELOPMENT_AND_CI_POLICY.md`.
+- Keep this file and each repo's status file accurate. Update this file's status table whenever a phase item is ticked.
 
-## Phasing
+## Build plan
 
-The complete-loop MVP is phases 1 to 6; phase 7 starts expansion with MOS.
+Phases 0 to 3 join what exists. Phases 4 to 7 grow it. Videos and simple lessons can run alongside phase 3, and phase 7 need not wait for anything.
 
-| Phase | Deliverable | Status |
+### 0. Settle and test
+
+- [ ] Make the pending decisions below.
+- [ ] One hands-on session: XenRoll on your devices, XenSound by ear, MIDI in your DAWs, HexBoard. This also covers XenCore's open B.04.2 physical acceptance.
+- [x] Merge the Generalized Tonnetz branch (1.0.0 released 12 December 2026).
+- [x] Update the project guide into this master plan (12 December 2026).
+
+Done when: decisions are recorded here and test findings are written down.
+
+### 1. One foundation
+
+- [ ] Port the temperament work on XenCore's `phase-8a-temperament` branch onto the current API (XenCore P-1). Then move Generalized Tonnetz's temperament catalog into XenCore.
+- [ ] Publish XenCore's browser bundle at a stable URL and point IntroToXen at it instead of the vendored copy.
+- [ ] Move IntroToXen's sound onto XenSound.
+- [ ] Choose the one project format, with a converter for saved lesson work if needed.
+- [x] Lessons compose in the XenCore workstation (IntroToXen #9, 12 December 2026).
+
+Done when: the JI lesson runs on current XenCore math, sound and format with the same results.
+
+### 2. One front door
+
+- [ ] Publish the platform under nickvuci.com with the shared header and theme, linked from the Directory home page.
+- [ ] Link the standalone applets from their rooms and the Lab.
+- [ ] Add whole-session export and import.
+
+Done when: lesson, lab, composition, practice and library all work on the live site.
+
+### 3. XenCore becomes the Studio
+
+- [x] Lesson task view for JI: preset scale, task, check and completion (IntroToXen #9).
+- [ ] Generalize the lesson view so any lesson can configure it (preset scale, hidden panels, completion report).
+- [ ] Bring the 15-limit scale builder from `studio/` into XenCore. Scala and tuning-file export already exist in XenCore's MIDI menu.
+- [x] Redirect `studio/` to XenRoll.
+- [ ] Delete the old `studio/studio.js` once nothing uses it.
+
+Done when: every lesson's composition task opens in XenCore and continues in the full Studio.
+
+### 4. Fill the Classroom
+
+- [ ] Move the map's nodes and links into data (`curriculum.json`).
+- [ ] Move lessons to the five stages and build `shared/lab-bridge.js`, proven on the JI lesson first. Old lesson files must keep loading.
+- [ ] Order: finish the JI branch, then equal tunings, then generated scales and MOS, then temperament.
+- [ ] Per lesson: lab, composition task, drill, library page, then video.
+
+Done when: no placeholder remains in the 21 concepts.
+
+### 5. Practice Room and Library
+
+- [ ] One exercise engine with progress tracking for ear, voice, rhythm and hands.
+- [ ] Library queries over intervals, EDOs, MOS, temperaments, commas and pumps.
+- [ ] Decide whether the OddLimitEarTrainer repo is retired or kept as the source the platform copies.
+
+Done when: each lesson links to a working drill and library page.
+
+### 6. Lab and hardware
+
+- [x] Generalized Tonnetz sends progressions to XenRoll (12 December 2026).
+- [ ] Make `xen-device` from the HexBoard code in the Temperament Lab and XenUltra.
+- [ ] Send Temperament Lab, Counterpoint and Versette results to the Studio.
+- [ ] Build what is missing: harmonic entropy maps, projective tuning space, fretting and flute finder, rhythm game.
+
+Done when: a find in the Lab plays in the Studio and on the HexBoard.
+
+### 7. The works
+
+- [ ] Study the harmonic series and 15-odd-limit for schemata.
+- [ ] Write the miniatures (JI, then MOS, then RTT pumps), then studies, then the xenharmonic Art of Fugue.
+- [ ] Intro to Xen video series: rebuild Episode 1 (Just Intonation) as code in NickVuci/IntroToXen-Video, then the episodes in the revised order.
+
+Sketching miniatures early will show what the Studio lacks.
+
+### Engine track (XenCore)
+
+XenCore runs its own numbered milestones under phases 1, 3 and 6. Details and evidence are in [XenCore/docs/ROADMAP.md](https://github.com/NickVuci/XenCore/blob/master/docs/ROADMAP.md).
+
+| Milestone | What | State |
 | --- | --- | --- |
-| 1 | Existing-code and dependency audit | Done (see ROADMAP.md) |
-| 2 | Shared math and musical-data foundation | Done for the MVP |
-| 3 | Shared audio engine (arbitrary pitch, polyphony, drones, scheduling) | Working; to be moved into `shared/` |
-| 4 | Minimal standalone Studio: drone, ratio-aware sequencing, editing, playback, persistence | Done |
-| 5 | Classroom integration: JI lab on the shared engine, focused Studio view in the composition stage | Done for JI |
-| 6 | End-to-end check: explore ratios in the lab, use them in a composition, save, continue in the Studio | Done for JI |
-| 7 | Expansion, starting with MOS | Not started |
+| B.01–B.03 | Workstation, Xen Rhythm, XenTonal | Accepted (automated) |
+| B.04 | Release consolidation, repository cleanup | Closed; physical acceptance B.04.2 open |
+| B.05 | XenSound instruments and sound studio | On master; listening checks open |
+| B.06 | Integrated evaluation and Test Mode | On master; guided suites not yet run |
+| B.07 | Rhythm rail, lanes, tempo, editing, snapping | B.07.2–B.07.7 on master |
+| B.08.1 | MIDI export (three modes) | On master |
+| XenRoll UX | Piano-roll redesign, tracks, microphone, mixer, lesson and Tonnetz import | On master, 11–12 December 2026 |
 
-## Related projects
+No versioned release has been published.
 
-- **Odd-limit ear trainer** (NickVuci/OddLimitEarTrainer): single pathway through the odd limits; moves onto the shared core and into the Practice Room.
-- **Brand:** Nick Vuci style guide (burgundy version), charcoal-to-navy dark mode, light/dark toggle on every applet; the logo always links to nickvuci.com except on the homepage.
-- **Original Studio vision:** JI/EDO/MOS/temperament explorers, counterpoint and schemata generator, HexBoard two-way sync, harmonic entropy maps, rhythm games, fretting/flute finder.
-- **Pedagogy cycle:** miniatures (JI, then MOS, then RTT pumps), then studies, then a "xenharmonic Art of Fugue".
+## Decisions
 
-## Open and deferred
+### Settled
 
-Open:
+- The XenCore workstation (XenRoll) is the Studio.
+- Plain JavaScript UIs, no React; XenCore is the foundation.
+- 21-concept MVP map; five-stage lessons; the Xen Wiki is the only wiki linked.
+- Studio export: WAV plus MPE, split-track and tuning-file MIDI.
+
+### Pending
+
+| Question | Recommendation |
+| --- | --- |
+| Add the Lab as a fifth area? | Yes. It gives experiments a home. |
+| What happens to the Simplified Xen Wiki? | Pause it. Keep linking the Xen Wiki until its pilot articles are reviewed. |
+| Retire XenUltra? | Yes, after its HexBoard and game code move. It uses React. |
+| Which comes first, lessons or merging? | Phases 1 and 2 first, so lessons are written once. |
+| Do the Temperament Lab composer and the Counterpoint V1 editor become full composition editors? | No. Keep them as generators that send pieces to the Studio, so composing is built once. This affects Temperament Lab composition phases 5–8 (not started) and Counterpoint milestones 04.6 and 09a (authorized under that repo's D238, which stands until you decide). Both plans carry a note pointing here. |
+| Keep any part of the rolled-back XenRoll redesign (`d4d788c`, `1ee2d4f`)? | Decide after the test session. |
+
+### Deferred until the build reaches them
 
 - The practical use each MVP concept's lesson teaches.
-
-Deferred until the build reaches them:
-
-- Confirmation stage format (the existing JI lesson is the default meanwhile).
-- Where the creative work sits (miniatures and the Art of Fugue cycle).
-- HexBoard and extras (rhythm games, harmonic entropy maps, fretting finder).
+- Confirmation stage format (the JI lesson is the default meanwhile).
+- Where the creative work sits on the site (miniatures and the Art of Fugue cycle).
 - Who produces the lesson videos.
 
-Left to the developer, recorded in ARCHITECTURE.md or ROADMAP.md as decided: the prototype inventory, the music-data split in xen-tun-core, verification against outside libraries, when the atlas moves onto the core, and creating the project docs.
+## Every repo and applet
+
+Nothing is removed until its replacement works.
+
+| Project | Goes to | Action |
+| --- | --- | --- |
+| XenCore | Foundation and Studio | Keep as the core |
+| IntroToXen | Classroom, Practice Room, Library | Keep; move onto XenCore |
+| IntroToXen-Video | Classroom videos | Keep |
+| Directory | Front door (nickvuci.com) | Keep |
+| GeneralizedTonnetz | Lab, Chords and Equal tunings lessons | Keep; sends progressions to XenRoll |
+| JI-Lattice, edoLatticeWebapp | Generalized Tonnetz | Archive now; Tonnetz 1.0 reached parity |
+| TemperamentExplorer (Temperament Lab) | Lab | Keep; share math and device code; composer hands off to the Studio |
+| XenharmonicCounterpoint | Studio assistant | Keep; connect to the project format |
+| MOS Versette, MOS Melody Engine | Studio assistant | Join with Counterpoint |
+| counterpoint_simple_full | None | Archive |
+| OddLimitEarTrainer | Practice Room | Keep as source; platform copies it |
+| MicrotonalEarTrainer, UniversalSolfegeTrainer, PitchTracker | Practice Room | Mine, then archive |
+| Fifteen-limit atlas | Reference Library | Keep whole for now |
+| 70Modes (31-EDO notation) | Library | Keep as a reference page |
+| CommaWorkbench, SimpleCommaVisualizer | Library, Commas lesson | Mine, then archive |
+| TonalityDiamondApplet, Tonality Diamonds player | Diamond lessons | Combine |
+| wiki-applets | Diamond, temperament visualizer | Mine, then archive |
+| EdJiRuler, ScaleCircle, TemperedOctaveEqualTuningApplet | Interval and scale labs | Keep as labs |
+| MosEdoJiCircleV1.0.0, MosAnimation | MOS lesson | Mine, then archive |
+| XenharmonicWorkspace | MOS lab | Mine horograms and lattices, then archive |
+| XenUltra | `xen-device`, rhythm game | Mine, then archive (pending decision) |
+| DR-Applet, vf-lab | Lab | Keep |
+| SimplifiedXenWiki | Undecided | Pending decision |
+| Hex Tab Atlas and docs | Lab and Practice Room | Give the applet a repo |
+| SoundBathGenerator | Outside the platform | Leave as is |
+| GitHubAdmin | Repository tooling (branch rulesets) | Outside the platform |
+| Standard Mode Player, XenUltra Playground, old Workbench copies | None | Archive |
+| tessera, Isoharmonics (forks) | Reference only | No action |
+
+## Plan register
+
+Every plan document found across the repos and Claude Docs on 12 December 2026, and how it relates to this file.
+
+| Document | Role | Status |
+| --- | --- | --- |
+| This file | Master plan | Current |
+| [IntroToXen ROADMAP.md](ROADMAP.md) | Classroom, Practice Room and Library task list | Status file under this plan |
+| [XenCore docs/ROADMAP.md](https://github.com/NickVuci/XenCore/blob/master/docs/ROADMAP.md) | Engine and Studio milestones | Status file under this plan |
+| XenCore milestone specs (`docs/B0*`, `docs/xensound/`) | Engine specifications and evidence | Component |
+| XenCore `docs/plan/PLAN.md`, `PHASES.md`, `PHASE_2_PLAN.md`, `PHASE_3_PLAN.md` | Original math library plans | Historical; design rules still apply |
+| GeneralizedTonnetz `CONSOLIDATION_PLAN.md` | Lattice merge | Component; done except archiving the old repos |
+| TemperamentExplorer `docs/COMPOSITION_SUITE_PLAN.md` | Temperament Lab composer | Component; phases 5–8 wait on a pending decision |
+| TemperamentExplorer `docs/HEXBOARD_WORKSPACE_PLAN.md`, `CLEANUP_PLAN.md` | Temperament Lab internals | Component |
+| XenharmonicCounterpoint `ROADMAP.md` | Counterpoint engine V1 | Component; overlap of 04.6 and 09a with the Studio flagged; D238 stands until the owner decides |
+| IntroToXen-Video `claude/ep1-code-restoration-handoff.md` | Episode 1 rebuild | Component |
+| XenUltra `docs/ROADMAP.md` | Earlier React workstation | Superseded by this plan |
+| XenharmonicWorkspace `dev/roadmap-2025-08-21.md` and `dev/*-plan.md` | Earlier MOS workspace | Historical |
+| MosEdoJiCircleV1.0.0 `dev/plans/`, CommaWorkbench `dev/PUMPS_AUDIO_PLAN.md` | Applet feature plans | Frozen; those applets are mined, then archived |
+| Claude Doc "Nick Vuci xenharmonic platform: map and full plan" (9 December 2026) | Source of this plan's phases | Superseded by this file |
+| Claude Doc "Xenharmonic Playground: Project Status and Open Questions" (11 November 2026) | Earlier status | Superseded by this file |
+| Claude Whiteboard "Everything xenharmonic: how it all fits" | Visual map | Matches this plan as of 10 December 2026 |
+| Claude Doc "Intro to Xen: revised episode order…" | Video series order | Component |
+| Claude Doc "XenCore Rhythm Controls — UX/UI Audit and Lane Redesign" | B.07 design | Component; implemented |
