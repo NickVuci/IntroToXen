@@ -2,7 +2,7 @@
 //
 // Exact facts (factorisation, limits, monzos, ratio text) come from xen-tune-core, so every page
 // agrees with the rest of the platform. Ratios here are plain integers [n, d] and monzos plain
-// number arrays, so the fast paths (cents of a monzo, patent vals) can run inside search loops.
+// number arrays, with cached exact patent vals for repeated searches.
 // Pages that store or exchange intervals use shared/xen/tuning.js (interval text) instead.
 import * as X from '../xen-tune-core.browser.js';
 
@@ -74,7 +74,16 @@ export function monzoCents(m, primes = PRIMES) {
 }
 
 /** The patent val of an equal division of 2/1: each prime mapped to its nearest step. */
-export const patentVal = (edo, primes = PRIMES) => primes.map(p => Math.round(edo * log2Of(p)));
+const vals = new Map();
+export function patentVal(edo, primes = PRIMES) {
+  const key = [edo, ...primes].join(',');
+  if (!vals.has(key)) {
+    const val = X.patentVal(BigInt(edo), basisOf(primes));
+    if (vals.size >= 512) vals.clear();
+    vals.set(key, val.entries.map(Number));
+  }
+  return [...vals.get(key)];
+}
 
 /** Steps a monzo maps to under a val. */
 export function valSteps(val, m) { let s = 0; for (let i = 0; i < m.length; i++) s += val[i] * m[i]; return s; }
@@ -87,13 +96,34 @@ export const tempersOut = (edo, m, primes = PRIMES) => valSteps(patentVal(edo, p
  * Each entry: { n, d, key, cents, oddLimit, primeLimit, pairs } where pairs lists the [a, b] that give it.
  */
 export function oddLimitIntervals(limit) {
-  const odds = [];
-  for (let o = 1; o <= limit; o += 2) odds.push(o);
-  const found = new Map();
-  for (const a of odds) for (const b of odds) {
-    const [n, d] = octaveReduce(a, b), key = ratioKey(n, d);
-    if (!found.has(key)) found.set(key, { n, d, key, cents: cents(n, d), oddLimit: oddLimit(n, d), primeLimit: primeLimit(n, d), pairs: [] });
-    found.get(key).pairs.push([a, b]);
+  const bound = Math.floor(limit);
+  if (bound < 1) return [];
+  return X.oddLimitDiamond(bound % 2 ? bound : bound - 1).map(({ interval, pairs }) => {
+    const ratio = X.intervalValueToRational(interval);
+    const n = Number(ratio.num), d = Number(ratio.den);
+    return { n, d, key: ratioKey(n, d), cents: cents(n, d), oddLimit: oddLimit(n, d),
+      primeLimit: primeLimit(n, d), pairs: pairs.map(p => [Number(p.numerator), Number(p.denominator)]) };
+  });
+}
+
+/** Shared exact analysis for the selected library interval. A MOS generator
+ * is considered modulo the octave. Costs are bounded by the library's inputs. */
+export function intervalAnalysis(n, d, edos) {
+  const interval = X.normalizeIntervalValue(X.makeRationalExpr(exact(n, d)));
+  const octave = X.parseExactInterval('2');
+  const m = monzo(n, d);
+  const steps = edos.map(edo => ({
+    edo,
+    nearest: Number(X.nearestEdIndex(interval, BigInt(edo), octave)),
+    mapped: valSteps(patentVal(edo), m)
+  }));
+  const mos = X.discoverMos(interval, octave, 31).levels.map(level => level.cardinality);
+  const temperaments = [];
+  if (n !== d) for (const entry of X.TEMPERAMENT_CATALOG) {
+    const mapping = X.catalogMapping(entry.key);
+    if (X.subgroupCoordinates(mapping.subgroup, interval) !== null && X.isTemperedComma(mapping, interval)) {
+      temperaments.push(entry.name);
+    }
   }
-  return [...found.values()].sort((x, y) => x.cents - y.cents);
+  return { steps, mos, temperaments };
 }
