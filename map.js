@@ -208,7 +208,7 @@
   /* ------------------------------------------------------------------ *
    *  Physics. Every concept is a circle with a position and velocity in
    *  pixels. Each frame it is pulled gently toward its home (its saved
-   *  place, plus a slow drift), damped, and kept clear of every other
+   *  place), damped, and kept clear of every other
    *  circle and of the map's edges. A held circle follows the pointer
    *  and pushes the others aside; when it is let go, wherever every
    *  circle has settled becomes its new home.
@@ -229,7 +229,6 @@
   const completeCount = document.querySelector(".completeCount");
   const totalCount = document.querySelector(".totalCount");
   const trackFill = document.querySelector(".trackFill");
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   const nodeById = new Map(nodes.map(node => [node.id, node]));
@@ -241,6 +240,65 @@
   let mapW = 1, mapH = 1;
   const bodies = new Map();     // id -> { x, y, vx, vy, r, el }
   const lineEls = [];
+
+  const groups = [
+    ["Basics", "pitch notes intervals"],
+    ["Scales & tuning", "scales period equal-tuning generated-collection moments-of-symmetry"],
+    ["Melody & harmony", "melodies chords harmonies"],
+    ["Ratios & harmonics", "just-intonation harmonic-series subharmonic-series otonal-utonal tonality-diamond neji"],
+    ["Temperament", "commas temperaments rtt well-temperament"]
+  ];
+  const topics = document.querySelector(".topics");
+  const layout = document.querySelector(".mapLayout");
+  const preview = document.querySelector(".preview");
+  const switchView = document.querySelector(".switchView");
+  const narrow = matchMedia("(max-width: 860px)");
+  const rows = new Map();
+  for (const [label, ids] of groups) {
+    const section = document.createElement("section");
+    const heading = document.createElement("h2");
+    heading.textContent = label;
+    section.append(heading);
+    for (const id of ids.split(" ")) {
+      const node = nodeById.get(id);
+      const row = document.createElement("div");
+      row.className = "topicRow";
+      const link = document.createElement("a");
+      link.href = node.lesson;
+      link.textContent = node.title;
+      if (id !== "just-intonation" && id !== "harmonic-series") {
+        const draft = document.createElement("small");
+        draft.textContent = "Draft";
+        link.append(draft);
+      }
+      const info = document.createElement("button");
+      info.type = "button";
+      info.setAttribute("aria-label", "About " + node.title);
+      info.textContent = "ⓘ";
+      info.onclick = () => selectNode(id);
+      row.append(link, info);
+      rows.set(id, link);
+      section.append(row);
+    }
+    topics.append(section);
+  }
+
+  function showList(list) {
+    cancelAnimationFrame(frameId);
+    layout.hidden = list;
+    topics.hidden = !list;
+    switchView.textContent = list ? "Show map" : "Show list";
+    if (!list) {
+      measure();
+      fitNames();
+    }
+  }
+  switchView.onclick = () => showList(!layout.hidden);
+  preview.addEventListener("close", () => {
+    layout.prepend(inspector);
+    selectedId = null;
+    render();
+  });
 
   applyStoredPositions();
 
@@ -314,6 +372,7 @@
   /* ----- geometry ----- */
   function measure() {
     const rect = conceptMap.getBoundingClientRect();
+    if (layout.hidden) return;
     const oldW = mapW, oldH = mapH;
     mapW = Math.max(1, rect.width);
     mapH = Math.max(1, rect.height);
@@ -326,21 +385,12 @@
         body.x *= mapW / oldW; body.y *= mapH / oldH; // keep the arrangement on resize
       }
     });
+    for (let i = 0; i < 36; i++) step(1 / 120, 0);
+    draw();
   }
 
-  // Home in pixels: the saved place, plus a slow drift unless motion is reduced.
-  const drift = new Map(nodes.map((node, i) => [node.id, {
-    px: 0.8 + i * 1.9, py: 1.4 + i * 1.55, ax: 5 + (i % 3), ay: 4 + (i % 2), sx: 0.17 + i * 0.013, sy: 0.13 + i * 0.011
-  }]));
-  function homeOf(node, t) {
-    let x = (node.x / 100) * mapW;
-    let y = (node.y / 100) * mapH;
-    if (!reducedMotion.matches) {
-      const d = drift.get(node.id);
-      x += Math.sin(t * d.sx + d.px) * d.ax;
-      y += Math.cos(t * d.sy + d.py) * d.ay;
-    }
-    return { x, y };
+  function homeOf(node) {
+    return { x: node.x / 100 * mapW, y: node.y / 100 * mapH };
   }
 
   function clampToMap(body) {
@@ -434,14 +484,17 @@
   }
 
   let last = performance.now();
+  let frameId;
+  let animateUntil = 0;
   function frame(now) {
+    if (layout.hidden) return;
     const elapsed = Math.min(0.05, (now - last) / 1000);
     last = now;
     // fixed small steps keep the springs stable on slow frames
     const steps = Math.max(1, Math.ceil(elapsed / (1 / 120)));
     for (let k = 0; k < steps; k += 1) step(elapsed / steps, now / 1000);
     draw();
-    requestAnimationFrame(frame);
+    if (now < animateUntil) frameId = requestAnimationFrame(frame);
   }
 
   /* ----- dragging ----- */
@@ -473,6 +526,9 @@
     if (!drag || drag.pointerId !== event.pointerId) return;
     if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 6) drag.moved = true;
     if (!drag.moved) return;
+    cancelAnimationFrame(frameId);
+    animateUntil = performance.now() + SETTLE_MAX_MS;
+    frameId = requestAnimationFrame(frame);
     const body = bodies.get(drag.id);
     const p = pointerInMap(event);
     body.x = p.x + drag.offsetX;
@@ -516,7 +572,6 @@
       nodes.forEach(node => {
         const body = bodies.get(node.id);
         const home = homeOf(node, t);
-        // keep the drift: shift the saved place by how far the circle sits from its home
         node.x += ((body.x - home.x) / mapW) * 100;
         node.y += ((body.y - home.y) / mapH) * 100;
       });
@@ -576,21 +631,16 @@
       empty.className = "emptyInspector";
       const eyebrow = document.createElement("p");
       eyebrow.className = "eyebrow";
-      eyebrow.textContent = "Where to begin";
+      eyebrow.textContent = "First lesson";
       const text = document.createElement("p");
-      text.textContent = "Try the Just Intonation lesson, or choose a concept on the map to explore its key ideas.";
-      const start = document.createElement("button");
-      start.type = "button";
-      start.className = "btn second";
-      start.textContent = "Pitch";
-      start.addEventListener("click", () => selectNode("pitch"));
+      text.textContent = "Hear a 4:5:6 chord and build your own scale.";
       const actions = document.createElement("div");
       actions.className = "inspectorActions";
       const ji = document.createElement("a");
       ji.className = "btn primary";
       ji.href = nodeById.get("just-intonation").lesson;
       ji.textContent = "Just Intonation";
-      actions.append(ji, start);
+      actions.append(ji);
       empty.append(eyebrow, text, actions);
       inspector.appendChild(empty);
       return;
@@ -603,6 +653,7 @@
 
     const title = document.createElement("h2");
     title.textContent = node.title;
+    title.id = "previewTitle";
 
     const verdict = document.createElement("p");
     verdict.className = done ? "verdict done" : "verdict";
@@ -647,6 +698,7 @@
     close.title = "Close";
     close.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     close.addEventListener("click", () => {
+      if (preview.open) return preview.close();
       selectedId = null;
       render();
     });
@@ -659,6 +711,19 @@
     head.append(title, verdict);
 
     inspector.append(top, head, rule, label, list, actions);
+    const next = links.filter(l => l.type === "required" && l.from === node.id);
+    if (next.length) {
+      const related = document.createElement("div");
+      related.className = "nextTopics";
+      related.textContent = "Next";
+      for (const {to} of next) {
+        const link = document.createElement("a");
+        link.href = nodeById.get(to).lesson;
+        link.textContent = nodeById.get(to).title;
+        related.append(link);
+      }
+      inspector.append(related);
+    }
   }
 
   function renderStanding() {
@@ -672,8 +737,9 @@
   function selectNode(id) {
     selectedId = id;
     render();
-    if (inspector && matchMedia("(max-width: 860px)").matches) {
-      inspector.scrollIntoView({block: "nearest"});
+    if (layout.hidden || narrow.matches) {
+      preview.append(inspector);
+      preview.showModal();
       inspector.querySelector("a")?.focus({preventScroll: true});
     }
   }
@@ -689,9 +755,15 @@
     updateStates();
     renderInspector();
     renderStanding();
+    rows.forEach((link, id) => {
+      link.classList.toggle("done", completed.has(id));
+      link.setAttribute("aria-label", nodeById.get(id).title + (link.querySelector("small") ? ", draft" : "") + (completed.has(id) ? ", complete" : ""));
+    });
+    topics.querySelector(".featured").hidden = completed.has("just-intonation");
   }
 
   resetButton?.addEventListener("click", () => {
+    if (!confirm("Reset progress for all concepts?")) return;
     completed = new Set();
     saveCompleted();
     render();
@@ -714,6 +786,5 @@
   });
   build();
   render();
-  draw();
-  requestAnimationFrame(frame);
+  showList(narrow.matches);
 })();
