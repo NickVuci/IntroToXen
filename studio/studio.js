@@ -288,9 +288,14 @@ function renderPresets() {
 
 // A line from 1/1 to the equave, a bar at every note with its ratio above, the step sizes beneath.
 function renderDiagram(tuning) {
-  const marks = S.layout(tuning), left = 46, right = 954, axis = 132;
+  const marks = S.layout(tuning), axis = 132;
+  const compact = mode.view === 'scale' && matchMedia('(max-width:760px), (pointer:coarse)').matches;
+  const width = compact ? Math.max(300, $('scaleDiagram').parentElement.clientWidth, marks.length * 43) : 1000;
+  const left = compact ? 30 : 46, right = width - left;
   const x = position => left + position * (right - left);
   const root = $('scaleDiagram');
+  root.setAttribute('viewBox', `0 0 ${width} 190`);
+  root.style.minWidth = compact && marks.length > 7 ? width + 'px' : '';
   root.replaceChildren();
   root.setAttribute('aria-label', `Scale from 1/1 to ${tuning.equave}: ${tuning.scale.map(show).join(', ')}. Steps: ${marks.map(mark => show(mark.step)).join(', ')}.`);
   root.append(svg('line', { class: 'axis', x1: left, x2: right, y1: axis, y2: axis }));
@@ -332,6 +337,7 @@ function saveScale() {
   presetKey = '';
   const finished = mode.task && mode.view === 'scale' ? finishTask({ scaleId: scale.id }) : null;
   render();
+  if (finished && matchMedia('(max-width:760px), (pointer:coarse)').matches) $('task').scrollIntoView({block: 'start'});
   sayScale(finished === false ? `Saved ${scale.name}. The exercise still needs more: ${P.checkTask(project(), mode.task.criteria).missing[0]}` : `Saved ${scale.name}.`);
 }
 
@@ -683,3 +689,13 @@ render();
 renderPlay();
 if (mode.problem) sayMain(mode.problem, true);
 else if (ui.opening) sayMain(ui.opening);
+
+if (mode.view === 'scale') {
+  const panel = $('scaleDiagram').parentElement;
+  let measured = panel.clientWidth;
+  new ResizeObserver(() => {
+    if (panel.clientWidth === measured) return;
+    measured = panel.clientWidth;
+    renderDiagram(project().tuning);
+  }).observe(panel);
+}

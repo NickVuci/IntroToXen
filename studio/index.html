@@ -131,6 +131,23 @@
     .dialogActions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
 
     @media (max-width: 520px) { .work { padding: 16px; gap: 12px; } .rollInner { --label-w: 72px; } .saveState { width: 7.5em; } }
+    @media (max-width:760px), (pointer:coarse) {
+      body[data-view=scale] .work {padding:12px}
+      body[data-view=scale] .card,body[data-view=scale] button,body[data-view=scale] input,body[data-view=scale] select {border-radius:10px}
+      body[data-view=scale] button,body[data-view=scale] .button {min-height:44px}
+      body[data-view=scale] .themeToggle,body[data-view=scale] .chip button {width:44px}
+      body[data-view=scale] .field input[type],body[data-view=scale] select {font-size:16px;min-height:44px;min-width:0;width:100%}
+      body[data-view=scale] .field {min-width:0;grid-template-columns:minmax(0,1fr)}
+      body[data-view=scale] .row {display:grid;grid-template-columns:minmax(0,1fr) 6rem;gap:10px}
+      body[data-view=scale] .row .field:first-child {grid-column:1/-1}
+      body[data-view=scale] .task .back {display:none}
+      body[data-view=scale] .taskState a {display:block;line-height:1.4;padding:10px 0;min-height:44px;font-weight:600}
+      body[data-view=scale] .controlBar {grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+      body[data-view=scale] .controlBar button {padding-inline:2px;letter-spacing:0;font:600 13px system-ui;white-space:normal;overflow:visible}
+      body[data-view=scale] .status {white-space:normal}
+      body[data-view=scale] .diagram {min-width:0}
+      body[data-view=scale] .cardHeader {flex-wrap:wrap;gap:4px}
+    }
   </style>
 </head>
 <body>
@@ -246,6 +263,6 @@
   </dialog>
 
   <script src="../audio/synth.js"></script>
-  <script type="module">if (!document.documentElement.hasAttribute("data-redirect")) import("./studio.js");</script>
+  <script type="module">if (!document.documentElement.hasAttribute("data-redirect")) import("./studio.js?v=mobile1");</script>
 </body>
 </html>

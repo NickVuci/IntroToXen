@@ -484,9 +484,9 @@ a { color: var(--blue); }
 
 /* ----- phones ----- */
 @media (max-width: 860px) {
-  /* the concept panel leads, above the map, at a fixed height so the map never moves */
+  /* Keep every topic and the lesson link reachable with large system fonts. */
   .mapLayout { grid-template-columns: 1fr; grid-template-areas: "panel" "map"; gap: var(--space-3); }
-  .mapInspector { min-height: 0; height: 240px; padding: var(--space-3); overflow: hidden; }
+  .mapInspector { min-height: 200px; padding: var(--space-3); scroll-margin: 12px; }
   .mapInspector h2 { font-size: 22px; line-height: 26px; }
   .inspectorHead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
   .verdict { min-height: 0; font-size: 18px; flex: none; }
@@ -503,7 +503,11 @@ a { color: var(--blue); }
   .ideas li:last-child { border-bottom: 1px solid var(--hairline); }
   .inspectorActions { margin-top: var(--space-3); flex-wrap: nowrap; }
   .inspectorActions .btn { flex: 1 1 0; white-space: nowrap; }
-  .inspectorActions .btn { padding-left: 12px; padding-right: 12px; }
+  .inspectorActions .btn { white-space: normal; padding: 8px; min-height:44px; }
+  .inspectorActions .primary { flex-grow:1.6; }
+  .closeButton,.themeToggle {width:44px;height:44px}
+  .btn.small,.prototypeSelect {min-height:44px}
+  .prototypeSelect {font-size:16px}
 }
 @media (max-width: 560px) {
   .page { padding-top: var(--space-3); }
@@ -512,14 +516,14 @@ a { color: var(--blue); }
   .appName { font-size: 15px; letter-spacing: 0.1em; padding-left: 10px; }
   .appBarTop { gap: 10px; }
   .wordmark { font-size: 14px; letter-spacing: 0.14em; }
-  .themeToggle { width: 32px; height: 32px; }
+
   .conceptMap { aspect-ratio: auto; height: 1000px; min-height: 0; } /* 21 concepts need the length */
   .conceptNode { --size: 90px; }
   .circle { padding: 0 6px; }
   .nodeName { font-size: var(--name-size, 11px); letter-spacing: 0; }
 }
 @media (max-width: 380px) {
-  .mapInspector { height: 272px; } /* room for one more row of key ideas */
+
   .wordmark { display: none; } /* the monogram alone carries the link on the narrowest phones */
 }
 
@@ -543,3 +547,9 @@ a { color: var(--blue); }
   border: 1px solid var(--blue); border-radius: var(--radius-sm);
 }
 .prototypesOpen[aria-disabled="true"] { opacity: 0.45; pointer-events: none; }
+
+.arrangeMap {display:none}
+@media (pointer:coarse) {
+  .arrangeMap {display:block;min-height:44px;margin:0 0 8px auto}
+  .conceptMap:not(.arranging) .conceptNode {touch-action:pan-y pinch-zoom}
+}

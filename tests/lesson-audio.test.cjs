@@ -118,26 +118,31 @@ test('dense strums are bounded after compression and repeated strings replace ol
   for(let i=1;i<curve.length;i++) assert.ok(curve[i]>=curve[i-1],'smooth monotonic curve');
 });
 
-test('every accepted template navigation pauses animation and updates frame activity', () => {
+test('navigation pauses audio, preserves animation position and activates only the visible frame', () => {
   const template = fs.readFileSync(path.join(__dirname, '../template.js'), 'utf8');
   const calls = [];
   const sections = ['animation', 'lab', 'qa'].map((type, index) => ({
-    dataset: { sectionType: type },
+    dataset: { sectionType: type }, focus() {},
     classList: { add() {}, remove() {} },
-    querySelectorAll: () => [{ contentWindow: { XenAudio: { setActive: active => calls.push([index, active]) } } }]
+    querySelectorAll: () => [{ contentWindow: { postMessage: msg => calls.push(msg.active), XenAudio: { setActive: active => calls.push([index, active]) } } }]
   }));
   const extract = (start, end) => template.slice(template.indexOf(start), template.indexOf(end));
+  const routes = [];
   vm.runInNewContext(`
-    let current = 0, locked = false;
+    let current = 0;
     const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-    ${extract('  function activateSection(', '  function updateNavigation(')}
+    ${extract('  function setFrameActivity(', '  function updateNavigation(')}
     ${extract('  function goTo(', '  function next(')}
-    goTo(1); goTo(2, true); goTo(0, true);
-  `, { sections, window: { setTimeout() {} }, stopAnimationPlayback: () => calls.push('pause'),
-    resetAnimationSection: () => calls.push('reset'), updateNavigation() {} });
-  assert.deepEqual(calls, ['pause', [0, false], [1, true], [2, false],
-    'pause', [0, false], [1, false], [2, true],
-    'pause', [0, true], [1, false], [2, false], 'reset']);
+    goTo(1); goTo(2); goTo(0, false);
+  `, { sections, window: {}, document: {}, dotsNav: {contains: () => false},
+    URL, location: new URL('https://example.org/template.html?lesson=ji'),
+    history: {pushState: (_, __, url) => routes.push(url.search)},
+    stopAnimationPlayback: () => calls.push('pause'), updateNavigation() {} });
+  assert.deepEqual(routes, ['?lesson=ji&section=lab', '?lesson=ji&section=qa']);
+  assert.deepEqual(sections.map(s => s.inert), [false, true, true]);
+  assert.deepEqual(calls, ['pause', [0, false], false, [1, true], true, [2, false], false,
+    'pause', [0, false], false, [1, false], false, [2, true], true,
+    'pause', [0, true], true, [1, false], false, [2, false], false]);
 });
 
 test('pages can define voices; a harmonic spectrum becomes a periodic wave', async () => {

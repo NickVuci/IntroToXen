@@ -391,7 +391,7 @@
     function layoutCaptions() {
       const panelH = h / 4;
       const maxWidth = Math.max(40, Math.min(680, w - 32));
-      for (let size = Math.max(13, Math.min(22, h * 0.036)); size >= 10; size -= 1) {
+      for (let size = Math.max(16, Math.min(22, h * 0.036)); size >= 10; size -= 1) {
         ctx.font = captionFont(size);
         const lines = CAPTIONS.map(text => wrap(text, maxWidth));
         const tallest = Math.max(...lines.map(l => l.length)) * size * 1.5;
@@ -690,9 +690,11 @@
       return rect.bottom > 0 && rect.top < window.innerHeight;
     }
 
+    // Avoid a second full canvas draw for each timeline tick and suspend
+    // the wave clock entirely when another lesson section is open.
+    let visible = true, frameId = 0;
     function setProgress(value) {
       progress = clamp(Number(value) || 0);
-      draw();
     }
 
     function frame(now) {
@@ -700,13 +702,18 @@
       last = now;
       clock += dt;
       draw();
-      requestAnimationFrame(frame);
+      frameId = requestAnimationFrame(frame);
     }
 
     window.addEventListener("message", event => {
       if (event.source !== window.parent) return;
       const message = event.data || {};
 
+      if (message.type === "lesson-visible" && message.active !== visible) {
+        visible = message.active;
+        if (visible) frameId = requestAnimationFrame(frame);
+        else cancelAnimationFrame(frameId);
+      }
       if (message.type === "lesson-animation-progress") setProgress(message.progress);
       if (message.type === "lesson-animation-play") {
         playing = true;
@@ -751,7 +758,7 @@
 
     resize();
     draw();
-    requestAnimationFrame(frame);
+    frameId = requestAnimationFrame(frame);
   </script>
 </body>
 </html>

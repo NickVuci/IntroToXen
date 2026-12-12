@@ -228,7 +228,7 @@
       background: var(--blue); border: 2px solid var(--surface-raised);
     }
     input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--blue); border: 2px solid var(--surface-raised); }
-    .ticks { position: relative; height: 22px; }
+    .ticks { position: relative; height: 22px; overflow:clip; }
     .tick {
       position: absolute; top: 0; left: 0;
       transform: translateX(-50%);
@@ -306,6 +306,45 @@
       .top { flex-direction: column; align-items: stretch; gap: 10px; }
       .intro { font-size: 13.5px; line-height: 20px; }
     }
+    .adjust { display:none; }
+    #moreCells {display:none}
+    .chipGroup {display:inline-flex;align-items:center}
+    .removeNote {width:36px;height:36px;font-size:18px}
+    @media (max-width: 760px), (pointer:coarse) {
+      .desktopTip,.keyboardRow {display:none}
+      html:not(.standalone) .panel,.panel {padding:12px;gap:10px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(160px,1fr) auto auto}
+      .visualizer {min-height:160px}
+      .card,.more,.visualizer {border-radius:14px}
+      .card {min-width:0;padding:12px}
+      .top {gap:10px}
+      .intro {font:400 15px/1.4 system-ui,sans-serif}
+      .adjust {display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+      button,.cellActions button,.removeNote,.scaleChip,.more > summary,input[type=range],.tick,.ticks {min-height:44px}
+      .tick {min-width:44px;font-size:13px;letter-spacing:0}
+      .adjust button,.cellActions button {padding:6px 2px;font-size:14px;letter-spacing:0}
+      button {border-radius:9px}
+      .removeNote {width:44px}
+      .sliderStack {gap:0}
+      .cardHeader {flex-wrap:wrap;gap:4px}
+      .ratioValue {font-size:13px;white-space:normal}
+      .more > summary {padding:12px;letter-spacing:.09em}
+      .moreBody {padding:0 8px 8px;gap:8px}
+      .loopGrid {grid-template-columns:1fr}
+      #moreCells {display:block;width:100%;margin-top:10px}
+      .loopGrid:not(.expanded) .loopCell:nth-child(n+3):not(.playing) {display:none}
+      .loopCell {min-height:0}
+      .cellActions {display:grid;grid-template-columns:1fr 1.18fr .85fr .85fr}
+      .cellSummary,.status {font-size:14px;line-height:1.45}
+      #audioButton {min-width:110px}
+    }
+    @media (max-width:370px) {
+      .cellActions {grid-template-columns:1fr 1fr}
+    }
+    @media (orientation:landscape) and (max-height:420px) {
+      html:not(.standalone) .panel {grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto}
+      .top,.more {grid-column:1/-1}
+      .visualizer {min-height:150px}
+    }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
   </style>
 </head>
@@ -333,7 +372,7 @@
   </header>
   <main class="panel">
     <section class="top">
-      <p class="intro">Below is a Lissajous figure, which helps us visualize the interference patterns made by intervals. Play the drone and slide the slider to see where it locks. For fine tuning, click the slider dot and use the arrow keys: 1¢ per press, or 0.1¢ with Shift.</p>
+      <p class="intro">Play the drone and slide the upper note. Watch the Lissajous figure hold still when you land on a ratio. <span class="desktopTip">Use the arrow keys for 1¢ steps, or hold Shift for 0.1¢.</span></p>
       <button class="audioButton" id="audioButton" type="button">Play drone</button>
     </section>
 
@@ -350,22 +389,26 @@
         <span>Upper note</span>
         <span class="ratioValue" id="ratioReadout">3/2 - 702c</span>
       </div>
-      <label class="sliderStack" for="ratioSlider">
-        <input id="ratioSlider" type="range" min="0" max="1200" step="0.1" value="702" aria-describedby="fineTuneHint" />
+      <div class="sliderStack">
+        <input id="ratioSlider" aria-label="Upper note in cents" type="range" min="0" max="1200" step="0.1" value="702" aria-describedby="fineTuneHint" />
         <span class="srOnly" id="fineTuneHint">Arrow keys adjust by 1 cent; hold Shift for 0.1 cents; Page Up and Page Down move 10 cents.</span>
-        <span class="ticks" id="ticks"></span>
-      </label>
+        <div class="ticks" id="ticks"></div>
+        <div class="adjust" role="group" aria-label="Fine tune the upper note">
+          <button data-step="-1">−1¢</button><button data-step="-0.1">−0.1¢</button>
+          <button data-step="0.1">+0.1¢</button><button data-step="1">+1¢</button>
+        </div>
+      </div>
     </section>
 
     <details class="more">
       <summary>Build a scale and make loops</summary>
       <div class="moreBody">
-        <div class="status" id="statusText" aria-live="polite">Add intervals to build a scale, play it with the keys A to K, then make loops from it.</div>
+        <div class="status" id="statusText" aria-live="polite">Add intervals, tap a ratio to hear it, then generate a loop.</div>
         <section class="card" aria-label="Interval picker">
           <div class="cardHeader">
             <span>Interval picker</span>
           </div>
-          <button class="primaryButton" id="addNoteButton" type="button">Add the current interval to the scale</button>
+          <button class="primaryButton" id="addNoteButton" type="button">Add interval to scale</button>
           <label class="rootControl" for="rootSlider">
             <span class="rootHeader">
               <span>Root frequency</span>
@@ -390,13 +433,14 @@
             <span>4 bars · 90 BPM</span>
           </div>
           <div class="loopGrid" id="loopGrid"></div>
+          <button id="moreCells" aria-expanded="false" aria-controls="loopGrid">Show all 8 cells</button>
         </section>
 
         <section class="card" aria-label="Workstation">
           <div class="cardHeader">
             <span>Take it further</span>
           </div>
-          <button class="primaryButton" id="sendButton" type="button">Send the scale and loops to XenRoll</button>
+          <button class="primaryButton" id="sendButton" type="button">Open in XenRoll</button>
           <div class="status sendStatus" id="sendStatus" aria-live="polite">XenRoll opens with this scale, the first chord loop and the first melody loop.</div>
         </section>
       </div>
@@ -638,25 +682,25 @@
         chip.className = `scaleChip${note.pinned ? " root" : ""}`;
         chip.title = note.name;
         chip.innerHTML = `<strong>${note.ratioLabel}</strong>`;
-        chip.addEventListener("click", event => {
-          if (event.target.closest(".removeNote")) return;
-          triggerNote(note);
-        });
+        chip.addEventListener("click", () => triggerNote(note));
 
+        const pair = document.createElement("div");
+        pair.className = "chipGroup";
+        pair.append(chip);
         if (!note.pinned) {
-          const remove = document.createElement("span");
+          const remove = document.createElement("button");
+          remove.type = "button";
           remove.className = "removeNote";
           remove.textContent = "×";
-          remove.setAttribute("aria-hidden", "true");
-          chip.appendChild(remove);
-          chip.addEventListener("dblclick", () => removeScaleNote(note.cents));
+          remove.setAttribute("aria-label", "Remove " + note.ratioLabel);
+          pair.appendChild(remove);
           remove.addEventListener("click", event => {
             event.stopPropagation();
             removeScaleNote(note.cents);
           });
         }
 
-        scaleChips.appendChild(chip);
+        scaleChips.appendChild(pair);
       });
 
       keyboardKeys.forEach((key, index) => {
@@ -723,6 +767,14 @@
       return `${cell.type === "chord" ? "Chord" : "Melody"} using ${unique.slice(0, 5).join(", ")}${unique.length > 5 ? "..." : ""}`;
     }
 
+    const moreCells = document.getElementById("moreCells");
+    moreCells.addEventListener("click", () => {
+      const expanded = loopGrid.classList.toggle("expanded");
+      moreCells.textContent = expanded ? "Show fewer cells" : "Show all 8 cells";
+      moreCells.setAttribute("aria-expanded", String(expanded));
+      if (!expanded) loopGrid.scrollIntoView({block:"start"});
+    });
+
     function renderCells() {
       loopGrid.replaceChildren();
       cells.forEach(cell => {
@@ -774,6 +826,7 @@
     function stopLoop(render = true) {
       if (loopTimer) window.clearInterval(loopTimer);
       loopTimer = null;
+      if (!activeLoop) return;
       activeLoop = null;
       if (render) {
         statusText.textContent = "Loop stopped.";
@@ -837,12 +890,13 @@
 
     function layoutIntervalTicks() {
       const width = ticks.clientWidth;
-      const thumbInset = parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.55;
+      const thumbInset = 9;
       const travelWidth = Math.max(1, width - thumbInset * 2);
       const all = [...ticks.querySelectorAll(".tick")];
       all.forEach(tick => {
         const position = Number(tick.dataset.position);
-        tick.style.left = `${thumbInset + position * travelWidth}px`;
+        const edge = tick.offsetWidth / 2;
+        tick.style.left = Math.max(edge, Math.min(width - edge, thumbInset + position * travelWidth)) + "px";
         tick.classList.remove("hidden");
       });
       // Where labels would collide, keep the simplest ratios (smallest n·d) and hide the rest.
@@ -873,7 +927,14 @@
       return { width: rect.width, height: rect.height };
     }
 
+    // An exact ratio is stationary. Redraw it only for input or resizing.
+    let visible = true, drawing = 0;
+    function requestDrawing() {
+      if (!drawing && visible) drawing = requestAnimationFrame(drawLissajousFrame);
+    }
     function drawLissajousFrame() {
+      drawing = 0;
+      if (!visible) return;
       const { width, height } = resizeLissajousCanvas();
       const exact = exactInterval(currentCents());
       renderedRatio = exact ? exact.value : currentRatio();
@@ -929,10 +990,11 @@
         lissajousPhase = (lissajousPhase + Math.sign(offBy) * speed * dt + Math.PI * 2) % (Math.PI * 2);
       }
       lastFrameTime = performance.now();
-      window.requestAnimationFrame(drawLissajousFrame);
+      if (!exact) requestDrawing();
     }
 
     function update() {
+      requestDrawing();
       const cents = currentCents();
       const exact = exactInterval(cents);
       const nearest = nearestInterval(cents);
@@ -995,14 +1057,24 @@
       }
       update();
     });
+    function adjust(amount) {
+      slider.value = Math.max(0, Math.min(1200, currentCents() + amount)).toFixed(1);
+      update();
+    }
+    document.querySelectorAll("[data-step]").forEach(control => {
+      control.onclick = () => adjust(Number(control.dataset.step));
+    });
+    document.querySelector(".more").addEventListener("toggle", event => {
+      if (event.target.open && matchMedia("(max-width:760px)").matches) {
+        document.querySelector(".sliderStack").scrollIntoView({block:"start"});
+      }
+    });
     slider.addEventListener("keydown", event => {
       const steps = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: PAGE_STEP, PageDown: -PAGE_STEP };
       if (!(event.key in steps)) return;
       event.preventDefault();
       const size = event.key.startsWith("Page") ? 1 : (event.shiftKey ? FINE_STEP : COARSE_STEP);
-      const next = Math.max(0, Math.min(1200, currentCents() + steps[event.key] * size));
-      slider.value = (Math.round(next * 10) / 10).toFixed(1);
-      update();
+      adjust(steps[event.key] * size);
     });
     rootSlider.addEventListener("input", update);
     window.addEventListener("resize", layoutIntervalTicks);
@@ -1077,6 +1149,10 @@
     window.addEventListener("message", event => {
       if (event.source !== window.parent) return;
       const message = event.data || {};
+      if (message.type === "lesson-visible") {
+        visible = message.active;
+        if (visible) { layoutIntervalTicks(); requestDrawing(); }
+      }
       if (message.type === "lesson-theme" && (message.theme === "light" || message.theme === "dark")) {
         document.documentElement.dataset.theme = message.theme;
       }
@@ -1087,7 +1163,8 @@
     renderCells();
     layoutIntervalTicks();
     update();
-    window.requestAnimationFrame(drawLissajousFrame);
+    new ResizeObserver(requestDrawing).observe(lissajousCanvas);
+    requestDrawing();
   </script>
 </body>
 </html>
