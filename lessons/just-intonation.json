@@ -58,7 +58,7 @@
           "kind": "make",
           "task": "ji-scale",
           "title": "Make a JI scale",
-          "body": "Choose at least five ratios, including 1/1, or edit a preset. Save your scale to use it in XenRoll.",
+          "body": "Choose at least five ratios, including 1/1, or edit a preset. Save your scale to use it in XenStudio.",
           "criteria": {
             "minScale": 5
           },

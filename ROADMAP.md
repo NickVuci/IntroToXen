@@ -6,8 +6,8 @@ Status of this repo's part of the [master plan](PROJECT_GUIDE.md): the Classroom
 
 - 21-concept MVP map on the concept map page, with mobile navigation (#11).
 - A lesson file for every concept, built on the JI lesson's shape; mobile lessons have named navigation and touch controls (#10).
-- JI lesson complete: video, lab, exercises and composition. The lab and exercises open XenRoll, the XenCore workstation, in `studio/xenroll.html`, which frames `/XenCore/workstation/` and checks each task with `shared/xen/lesson-roll.js` (#9).
-- `studio/index.html` and `workstation/` redirect to XenRoll.
+- JI lesson complete: video, lab, exercises and composition. The lab and exercises open XenStudio, in `studio/xenroll.html`, which frames `/XenCore/workstation/` and checks each task with `shared/xen/lesson-roll.js` (#9).
+- `studio/index.html` and `workstation/` redirect to XenStudio.
 - Reference Library: the 15-odd-limit atlas at `library/index.html`.
 - Practice Room: the odd-limit ear trainer (copied from NickVuci/OddLimitEarTrainer at 95695ee) at `practice/index.html`.
 - One source for math and sound inside this repo: `shared/xen/` over the vendored `shared/xen-tune-core.browser.js`, and `audio/synth.js`.
@@ -29,7 +29,7 @@ Grouped by master plan phase.
 
 ### Phase 3: Studio
 
-- [ ] Generalize the JI lesson view of XenRoll so any lesson can configure it.
+- [ ] Generalize the JI lesson view of XenStudio so any lesson can configure it.
 - [ ] Bring the 15-limit scale builder from `studio/studio.js` into XenCore, then delete `studio/studio.js`.
 
 ### Phase 4: Classroom
@@ -52,4 +52,4 @@ Grouped by master plan phase.
 
 ## Testing
 
-`node --test tests/*.test.*` runs the unit tests. `tests/browser-flow.mjs` is a manual Playwright walk through the JI lesson. Physical-device and listening checks of the XenRoll lesson flow have not been done.
+`node --test tests/*.test.*` runs the unit tests. `tests/browser-flow.mjs` is a manual Playwright walk through the JI lesson. Physical-device and listening checks of the XenStudio lesson flow have not been done.

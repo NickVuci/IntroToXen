@@ -22,7 +22,7 @@ const download = async click => { const [d] = await Promise.all([page.waitForEve
 await page.goto(`${base}/template.html?lesson=lessons/just-intonation.json&section=exercises`);
 await page.waitForSelector('.exerciseOpen', { state: 'attached' }); await page.waitForTimeout(1500);
 check('?section=exercises opens the Exercises section', await page.evaluate(() => document.querySelector('.sectionLayer.active').dataset.sectionType) === 'exercises');
-check('exercises in the new order with their own links', JSON.stringify(await page.locator('.exerciseOpen').allTextContents()) === JSON.stringify(['Open the scale builder', 'Open XenRoll', 'Open XenRoll']));
+check('exercises in the new order with their own links', JSON.stringify(await page.locator('.exerciseOpen').allTextContents()) === JSON.stringify(['Open the scale builder', 'Open XenStudio', 'Open XenStudio']));
 await Promise.all([page.waitForURL('**/studio/index.html?lesson=just-intonation&task=ji-scale'), page.locator('.exerciseOpen').first().click()]);
 await page.waitForSelector('#palette button');
 
@@ -53,7 +53,7 @@ await page.screenshot({ path: `${shots}/scale-builder.png`, fullPage: true });
 const before = await page.locator('#palette').boundingBox();
 await page.click('#barRight');
 check('saving completes the exercise and points to the next', (await page.textContent('#taskState')) === 'Complete. Next: Write a melody in a JI scale.', await page.textContent('#taskState'));
-check('scale leads directly into XenRoll', (await page.getAttribute('#taskState a', 'href')).endsWith('task=ji-melody'));
+check('scale leads directly into XenStudio', (await page.getAttribute('#taskState a', 'href')).endsWith('task=ji-melody'));
 check('nothing moved when the verdict appeared', JSON.stringify(before) === JSON.stringify(await page.locator('#palette').boundingBox()));
 check('back link appears', await page.locator('#taskBack').evaluate(n => getComputedStyle(n).visibility) === 'visible');
 await page.screenshot({ path: `${shots}/scale-complete.png` });
@@ -104,7 +104,7 @@ await roll.locator('#stop').click();
 await page.screenshot({ path: `${shots}/melody-roll.png` });
 const proj = await download(() => page.click('#action'));
 const saved = JSON.parse(proj.text);
-check('XenRoll project holds ratios and melody', JSON.stringify(saved.pitchContext).includes('7/4') && saved.music.events.length === 8);
+check('XenStudio project holds ratios and melody', JSON.stringify(saved.pitchContext).includes('7/4') && saved.music.events.length === 8);
 check('melody exercise complete', await page.isVisible('#next'), await page.textContent('#message'));
 await page.reload(); await ready();
 check('saved melody reopens', await roll.locator('[data-event-id]').count() === 8 && await page.getAttribute('#score', 'data-ready') === 'true');
@@ -136,7 +136,7 @@ const lab = page.frameLocator('.sectionLayer.active iframe');
 await lab.locator('summary').click(); await lab.locator('.genMelody').first().click();
 await Promise.all([page.waitForURL('**/studio/xenroll.html?lesson=just-intonation'), lab.locator('#sendButton').click()]);
 await ready();
-check('lab opens XenRoll with the loop', await roll.locator('[data-event-id]').count() === 16);
+check('lab opens XenStudio with the loop', await roll.locator('[data-event-id]').count() === 16);
 check('lab link returns to lab', (await page.getAttribute('#back', 'href')).endsWith('section=lab'));
 // --- standalone full workstation, phone width, ivory
 const p2 = await browser.newPage({ viewport: { width: 380, height: 800 }, colorScheme: 'light' });
@@ -146,7 +146,7 @@ check('scale builder fits a phone', await p2.evaluate(() => document.documentEle
 await p2.screenshot({ path: `${shots}/scale-phone.png`, fullPage: true });
 await p2.goto(`${base}/studio/xenroll.html?lesson=just-intonation&task=ji-chord`);
 await p2.waitForSelector('#action:enabled');
-check('XenRoll fits a phone', await p2.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+check('XenStudio fits a phone', await p2.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 await p2.screenshot({ path: `${shots}/roll-phone.png` });
 check('no console or page errors', errors.length === 0, errors.join(' | '));
 await browser.close();

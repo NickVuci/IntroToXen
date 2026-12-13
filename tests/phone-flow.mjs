@@ -91,7 +91,7 @@ try {
   await page.locator('#barRight').tap();
   await page.locator('#taskState a').tap();
   await page.waitForSelector('#action:enabled');
-  await fits('XenRoll exercise');
+  await fits('XenStudio exercise');
   await page.locator('#help').tap();
   assert.ok(await page.locator('#instructions').isVisible());
   await page.locator('#help').tap();
@@ -104,5 +104,5 @@ try {
   await page.waitForSelector('#section-exercises.active');
   assert.equal(await page.locator('.taskCount').innerText(),'1 of 3 done');
   assert.deepEqual(errors,[]);
-  console.log('Passed scale save, phone XenRoll, focus, rotation and progress on return');
+  console.log('Passed scale save, phone XenStudio, focus, rotation and progress on return');
 } finally { await browser.close(); }

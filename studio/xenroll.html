@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Just Intonation · XenRoll</title>
+<title>Just Intonation · XenStudio</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#111622;color:#fcf4e3;font:14px system-ui,sans-serif}
@@ -72,10 +72,10 @@ button,#next{border-color:#46566b}
  <nav aria-label="Just Intonation exercise">
   <div class="group">
    <a id="back" aria-label="Return to lesson" href="../template.html?lesson=lessons/just-intonation.json&amp;section=exercises">← <span>Lesson</span></a>
-   <h1 id="title">XenRoll</h1><button id="help" aria-label="Exercise instructions" aria-controls="instructions" aria-expanded="false">?</button>
+   <h1 id="title">XenStudio</h1><button id="help" aria-label="Exercise instructions" aria-controls="instructions" aria-expanded="false">?</button>
    <span id="details"></span>
   </div>
-  <span id="score" aria-live="polite">Opening XenRoll…</span>
+  <span id="score" aria-live="polite">Opening XenStudio…</span>
   <div class="group">
    <button id="drone" aria-pressed="false" disabled>1/1 drone</button>
    <button id="action" disabled>Export</button>
@@ -86,7 +86,7 @@ button,#next{border-color:#46566b}
  <p id="message" role="status"></p>
  <a id="fallback" hidden>Open in the original Studio</a>
 </header>
-<iframe title="XenRoll piano roll" id="roll" allow="microphone 'self'"></iframe>
+<iframe title="XenStudio piano roll" id="roll" allow="microphone 'self'"></iframe>
 <script type="module" src="xenroll.js"></script>
 </body>
 </html>
