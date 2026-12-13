@@ -10,7 +10,7 @@ Status of this repo's part of the [master plan](PROJECT_GUIDE.md): the Classroom
 - `studio/index.html` and `workstation/` redirect to XenStudio.
 - Reference Library: the 15-odd-limit atlas at `library/index.html`.
 - Practice Room: the odd-limit ear trainer (copied from NickVuci/OddLimitEarTrainer at 95695ee) at `practice/index.html`.
-- One source for math and sound inside this repo: `shared/xen/` over the vendored `shared/xen-tune-core.browser.js`, and `audio/synth.js`.
+- One source for math and sound inside this repo: `shared/xen/` over XenCore's published bundle (`shared/xen/core.js` imports `https://nickvuci.github.io/XenCore/lib/xen-tune-core.browser.js`; the vendored copy is gone), and `audio/synth.js`.
 
 ## To do
 
@@ -18,8 +18,8 @@ Grouped by master plan phase.
 
 ### Phase 1: one foundation
 
-- [ ] Replace the vendored `shared/xen-tune-core.browser.js` with XenCore's published bundle.
-- [ ] Move `audio/synth.js` users onto XenSound.
+- [x] Replace the vendored `shared/xen-tune-core.browser.js` with XenCore's published bundle (13 December 2026). The unit tests pass on it, and the Reference Library and Practice Room render the same text as with the old copy.
+- [ ] Move `audio/synth.js` users onto XenSound. Its browser bundle is published beside the math at `https://nickvuci.github.io/XenCore/lib/xensound.browser.js`.
 - [ ] Settle one project format with XenCore (`xen-workstation-project-v1` versus this repo's `xen-project` v1) and convert saved lesson work if needed.
 
 ### Phase 2: one front door
@@ -52,4 +52,4 @@ Grouped by master plan phase.
 
 ## Testing
 
-`node --test tests/*.test.*` runs the unit tests. `tests/browser-flow.mjs` is a manual Playwright walk through the JI lesson. Physical-device and listening checks of the XenStudio lesson flow have not been done.
+`node --import ./tests/xencore.mjs --test tests/*.test.*` runs the unit tests. The hook fetches XenCore's published math bundle; set `XENCORE_LIB` to a local copy of the bundle to test offline or against a XenCore checkout. `tests/browser-flow.mjs` is a manual Playwright walk through the JI lesson. Physical-device and listening checks of the XenStudio lesson flow have not been done.

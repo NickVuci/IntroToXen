@@ -11,7 +11,7 @@ This is the one plan for everything in Nick's xenharmonic repos. It says what th
 | Phase | Goal | Status |
 | --- | --- | --- |
 | 0 | Settle and test | In progress: Tonnetz merged, this plan written; decisions and the hands-on test session open |
-| 1 | One foundation | Started: lessons compose in XenStudio; math, sound and project format still split |
+| 1 | One foundation | Half done: lessons compose in XenStudio, temperament port done, IntroToXen math on XenCore's published bundle; sound, project format and the Tonnetz catalog still split |
 | 2 | One front door | Not started |
 | 3 | XenStudio lesson integration | Mostly done for JI; scale builder and retiring `studio/` open |
 | 4 | Fill the Classroom | Not started (19 of 21 lessons still have a placeholder video or lab) |
@@ -189,7 +189,7 @@ XenCore owns math and musical logic. XenSound owns audio rendering. XenStudio an
 
 - **Lessons to the Studio:** `studio/xenroll.html` in IntroToXen frames the live XenStudio editor (`/XenCore/workstation/?xen-lesson=<id>`), passes the lesson's scale and task, and checks the result with `shared/xen/lesson-roll.js`. `studio/index.html` redirects there.
 - **Generalized Tonnetz to the Studio:** a progression link opens in XenStudio as native Bass and Chords tracks (Tonnetz 1.0, XenCore `1108bb3`).
-- **Math and sound in IntroToXen:** still a vendored `shared/xen-tune-core.browser.js` and `audio/synth.js`. XenCore builds the same bundle (`npm run build:web`) and has its own sound engine, XenSound. Phase 1 moves IntroToXen onto XenCore's.
+- **Math and sound in IntroToXen:** math comes from XenCore's published bundle (`https://nickvuci.github.io/XenCore/lib/xen-tune-core.browser.js`, loaded once in `shared/xen/core.js`). Sound is still `audio/synth.js`; XenSound's bundle is published beside the math (`lib/xensound.browser.js`) and phase 1 moves IntroToXen onto it.
 - **Project formats:** XenStudio uses `xen-workstation-project-v1`. IntroToXen's old Studio used `xen-project` v1 (`.xenproj.json`). Phase 1 picks one.
 
 ### Technical decisions
@@ -198,7 +198,7 @@ XenCore owns math and musical logic. XenSound owns audio rendering. XenStudio an
 - **Foundation:** XenCore is the main logic of the suite, as self-sufficient as possible. It is TypeScript built to plain JavaScript bundles that pages import.
 - **UI:** plain JavaScript throughout; no React.
 - **Studio:** XenStudio owns the workstation. Settled in practice by IntroToXen PR #9 on 12 December 2026.
-- **One source for math and sound:** no page keeps its own copy. Until phase 1 lands, IntroToXen pages take math from `shared/xen/` and sound from `audio/synth.js`. The one exception is the Practice Room's microphone pitch tracker, which needs a separate input-only audio context.
+- **One source for math and sound:** no page keeps its own copy. IntroToXen pages take math from `shared/xen/` (over XenCore's published bundle) and, until phase 1 lands, sound from `audio/synth.js`. New applets import both libraries from `https://nickvuci.github.io/XenCore/lib/`. The one exception is the Practice Room's microphone pitch tracker, which needs a separate input-only audio context.
 - **Storage:** progress and saved work live client-side. Single projects export and import; a whole-session export and import is still to build.
 - **Exports:** XenStudio exports WAV and three MIDI modes (MPE, split tracks with pitch bend, notes with .scl/.kbm/.tun) for Reaper, Live and Bitwig.
 - **Lab completion:** each lab defines its own completion task.
@@ -242,8 +242,9 @@ Done when: decisions are recorded here and test findings are written down.
 
 ### 1. One foundation
 
-- [ ] Port the temperament work on XenCore's `phase-8a-temperament` branch onto the current API (XenCore P-1). Then move Generalized Tonnetz's temperament catalog into XenCore.
-- [ ] Publish XenCore's browser bundle at a stable URL and point IntroToXen at it instead of the vendored copy.
+- [x] Port the temperament work on XenCore's `phase-8a-temperament` branch onto the current API (XenCore P-1, in M.01–M.09).
+- [ ] Move Generalized Tonnetz's temperament catalog into XenCore.
+- [x] Publish XenCore's browser bundle at a stable URL and point IntroToXen at it instead of the vendored copy (13 December 2026). XenSound's bundle is published beside it.
 - [ ] Move IntroToXen's sound onto XenSound.
 - [ ] Choose the one project format, with a converter for saved lesson work if needed.
 - [x] Lessons compose in XenStudio (IntroToXen #9, 12 December 2026).
