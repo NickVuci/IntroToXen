@@ -13,13 +13,13 @@ const pendingKey = 'nv:handoff:pending';
 function download(text) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  link.download = id + '.xenroll.json';
+  link.download = id + '.xenstudio.json';
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
 
 function failure(error) {
-  $('score').textContent = 'XenRoll could not open.';
+  $('score').textContent = 'XenStudio could not open.';
   $('message').textContent = error.message;
   $('fallback').href = 'index.html?lesson=just-intonation&classic=1' + (lab ? '' : '&task=' + encodeURIComponent(id));
   $('fallback').hidden = false;
@@ -44,7 +44,7 @@ async function start() {
   const name = pending ? 'Lab scale' : scale?.name || PRESETS[0].name;
   const info = name + ' · ' + tuning.referenceHz + ' Hz · ' + config.bars + ' bars';
   $('title').textContent = lab ? 'JI lab' : chord ? 'JI chord' : 'JI melody';
-  document.title = (task?.title || 'Just Intonation lab') + ' · XenRoll';
+  document.title = (task?.title || 'Just Intonation lab') + ' · XenStudio';
   $('details').textContent = info;
   $('action').textContent = chord ? 'Save chord' : lab ? 'Export project' : 'Export melody';
   if (lab) {
@@ -96,7 +96,7 @@ async function start() {
 
   frame.onload = () => {
     try {
-      const open = frame.contentWindow.openXenRollLesson;
+      const open = frame.contentWindow.openXenStudioLesson ?? frame.contentWindow.openXenRollLesson;
       if (!open) throw Error('Reload the lesson to get the current workstation.');
       roll = open(JSON.stringify(config), {
         notes, focus: active => { document.querySelector('header').hidden = active; },

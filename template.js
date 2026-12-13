@@ -375,7 +375,7 @@
         checkbox.dataset.task = asText(item.task);
         const view = (item.studio ?? item.workstation)?.view === "scale" ? "scale" : "roll";
         const xen = lessonId === "just-intonation" && view === "roll";
-        const open = el("a", "exerciseOpen", view === "scale" ? "Open the scale builder" : xen ? "Open XenRoll" : "Open the piano roll");
+        const open = el("a", "exerciseOpen", view === "scale" ? "Open the scale builder" : xen ? "Open XenStudio" : "Open the piano roll");
         open.href = `studio/${xen ? "xenroll" : "index"}.html?lesson=${encodeURIComponent(lessonId)}&task=${encodeURIComponent(asText(item.task))}`;
         open.setAttribute("aria-label", open.textContent + " · " + item.title);
         row.append(open);

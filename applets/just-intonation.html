@@ -440,8 +440,8 @@
           <div class="cardHeader">
             <span>Take it further</span>
           </div>
-          <button class="primaryButton" id="sendButton" type="button">Open in XenRoll</button>
-          <div class="status sendStatus" id="sendStatus" aria-live="polite">XenRoll opens with this scale, the first chord loop and the first melody loop.</div>
+          <button class="primaryButton" id="sendButton" type="button">Open in XenStudio</button>
+          <div class="status sendStatus" id="sendStatus" aria-live="polite">XenStudio opens with this scale, the first chord loop and the first melody loop.</div>
         </section>
       </div>
     </details>
@@ -1131,7 +1131,7 @@
         stopLoop();
         if (window.parent !== window) {
           window.parent.postMessage({ type: "lesson-handoff" }, window.location.origin);
-          sendStatus.textContent = "Sent to XenRoll.";
+          sendStatus.textContent = "Sent to XenStudio.";
         } else {
           window.location.href = "../studio/xenroll.html?lesson=just-intonation";
         }
