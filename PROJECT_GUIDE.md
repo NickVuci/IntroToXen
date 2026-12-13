@@ -24,7 +24,7 @@ The last two days (11–12 December) went into XenStudio, the piano roll formerl
 ### Next up, in order
 
 1. **Hands-on test session (phase 0).** XenStudio on your phone, tablet and desktop Safari; XenSound by ear; MIDI export in Reaper, Live and Bitwig; the JI lesson and Tonnetz handoffs. Write the findings down. Also decide whether to keep any part of the two XenStudio redesign commits from 12 December that were rolled back (`d4d788c`, `1ee2d4f`).
-2. **Make the pending decisions** (see [Decisions](#decisions)).
+2. **The one-lesson branch**, refined (see [Decisions](#decisions)).
 3. **One project format and one math and sound source (phase 1)**, before more lessons are written.
 4. **Publish the platform at nickvuci.com (phase 2).**
 5. **Fill the Classroom (phase 4)**, in the order given there.
@@ -45,7 +45,7 @@ The four rooms:
 3. **Practice Room** (`practice/` in IntroToXen). Focused training (interval, chord and scale recognition, pitch, rhythm, instrument practice) with adaptive difficulty and tracking. The odd-limit ear trainer is its first tool.
 4. **Reference Library** (`library/` in IntroToXen). Searchable, filterable and computational: JI intervals, limits, EDOs, temperaments and commas, MOS, chords, comma pumps. Its MVP is the whole 15-odd-limit atlas.
 
-Plus the **Lab**: a home for experimental and standalone tools that need not meet lesson standards, such as the Temperament Lab, Generalized Tonnetz, the counterpoint engine and future harmonic entropy maps. Adding the Lab as a fifth area is a pending decision. Anything made in the Lab or a room can be sent to the Studio.
+Plus the **Lab**: a home for experimental and standalone tools that need not meet lesson standards, such as the Temperament Lab, Generalized Tonnetz, the counterpoint engine and future harmonic entropy maps. Anything made in the Lab or a room can be sent to the Studio.
 
 ### Framework
 
@@ -233,7 +233,7 @@ Phases 0 to 3 join what exists. Phases 4 to 7 grow it. Videos and simple lessons
 
 ### 0. Settle and test
 
-- [ ] Make the pending decisions below.
+- [x] Make the pending decisions below (12 December 2026; the XenStudio redesign question waits for testing).
 - [ ] One hands-on session: XenStudio on your devices, XenSound by ear, MIDI in your DAWs, HexBoard. This also covers XenCore's open B.04.2 physical acceptance.
 - [x] Merge the Generalized Tonnetz branch (1.0.0 released 12 December 2026).
 - [x] Update the project guide into this master plan (12 December 2026).
@@ -327,16 +327,18 @@ No versioned release has been published.
 - Plain JavaScript UIs, no React; XenCore is the foundation.
 - 21-concept MVP map; five-stage lessons; the Xen Wiki is the only wiki linked.
 - Studio export: WAV plus MPE, split-track and tuning-file MIDI.
+- The Lab is a fifth area.
+- The Simplified Xen Wiki is paused. The Xen Wiki stays the linked wiki until the pilot articles are reviewed.
+- XenUltra is retired (archived) once its HexBoard and game code have moved. It uses React.
+- Phases 1 and 2 come before writing more lessons, so lessons are written once.
+- The Temperament Lab composer and the Counterpoint V1 editor stay generators that send pieces to the Studio. This replaces Temperament Lab composition phases 5–8 and Counterpoint milestones 04.6 and 09a as separate editors.
+- One project format: XenStudio's `xen-workstation-project-v1`, with a one-time converter for saved `xen-project` v1 work.
+- On hold (12 December 2026): publishing at nickvuci.com (phase 2) and filling the Classroom (phase 4). First, a minimal branch with the one working lesson, refined.
 
 ### Pending
 
 | Question | Recommendation |
 | --- | --- |
-| Add the Lab as a fifth area? | Yes. It gives experiments a home. |
-| What happens to the Simplified Xen Wiki? | Pause it. Keep linking the Xen Wiki until its pilot articles are reviewed. |
-| Retire XenUltra? | Yes, after its HexBoard and game code move. It uses React. |
-| Which comes first, lessons or merging? | Phases 1 and 2 first, so lessons are written once. |
-| Do the Temperament Lab composer and the Counterpoint V1 editor become full composition editors? | No. Keep them as generators that send pieces to the Studio, so composing is built once. This affects Temperament Lab composition phases 5–8 (not started) and Counterpoint milestones 04.6 and 09a (authorized under that repo's D238, which stands until you decide). Both plans carry a note pointing here. |
 | Keep any part of the rolled-back XenStudio redesign (`d4d788c`, `1ee2d4f`)? | Decide after the test session. |
 
 ### Deferred until the build reaches them
@@ -374,9 +376,9 @@ Nothing is removed until its replacement works.
 | EdJiRuler, ScaleCircle, TemperedOctaveEqualTuningApplet | Interval and scale labs | Keep as labs |
 | MosEdoJiCircleV1.0.0, MosAnimation | MOS lesson | Mine, then archive |
 | XenharmonicWorkspace | MOS lab | Mine horograms and lattices, then archive |
-| XenUltra | `xen-device`, rhythm game | Mine, then archive (pending decision) |
+| XenUltra | `xen-device`, rhythm game | Mine, then archive |
 | DR-Applet, vf-lab | Lab | Keep |
-| SimplifiedXenWiki | Undecided | Pending decision |
+| SimplifiedXenWiki | Undecided | Paused |
 | Hex Tab Atlas and docs | Lab and Practice Room | Give the applet a repo |
 | SoundBathGenerator | Outside the platform | Leave as is |
 | GitHubAdmin | Repository tooling (branch rulesets) | Outside the platform |
@@ -395,9 +397,9 @@ Every plan document found across the repos and Claude Docs on 12 December 2026, 
 | XenCore milestone specs (`docs/B0*`, `docs/xensound/`) | Engine specifications and evidence | Component |
 | XenCore `docs/plan/PLAN.md`, `PHASES.md`, `PHASE_2_PLAN.md`, `PHASE_3_PLAN.md` | Original math library plans | Historical; design rules still apply |
 | GeneralizedTonnetz `CONSOLIDATION_PLAN.md` | Lattice merge | Component; done except archiving the old repos |
-| TemperamentExplorer `docs/COMPOSITION_SUITE_PLAN.md` | Temperament Lab composer | Component; phases 5–8 wait on a pending decision |
+| TemperamentExplorer `docs/COMPOSITION_SUITE_PLAN.md` | Temperament Lab composer | Component; phases 5–8 replaced by handoff to the Studio |
 | TemperamentExplorer `docs/HEXBOARD_WORKSPACE_PLAN.md`, `CLEANUP_PLAN.md` | Temperament Lab internals | Component |
-| XenharmonicCounterpoint `ROADMAP.md` | Counterpoint engine V1 | Component; overlap of 04.6 and 09a with the Studio flagged; D238 stands until the owner decides |
+| XenharmonicCounterpoint `ROADMAP.md` | Counterpoint engine V1 | Component; 04.6 and 09a editors replaced by handoff to the Studio |
 | IntroToXen-Video `claude/ep1-code-restoration-handoff.md` | Episode 1 rebuild | Component |
 | XenUltra `docs/ROADMAP.md` | Earlier React workstation | Superseded by this plan |
 | XenharmonicWorkspace `dev/roadmap-2025-08-21.md` and `dev/*-plan.md` | Earlier MOS workspace | Historical |
