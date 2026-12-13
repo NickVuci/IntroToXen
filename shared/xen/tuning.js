@@ -1,10 +1,10 @@
-// Math facade for playground pages. The only file that imports the math bundle.
+// Math facade for playground pages. With ji.js, the only file that imports XenCore (through core.js).
 //
 // Pitches cross every module boundary as *interval text*:
 //   "5/4"     an exact ratio (canonical: reduced, always with a denominator)
 //   "702.3c"  cents, explicitly approximate
-// Nothing outside this file sees a xen-tune-core type.
-import * as X from '../xen-tune-core.browser.js';
+// Nothing outside this file sees a XenCore type.
+import * as X from './core.js';
 
 const RATIO = /^(\d+)(?:\/(\d+))?$/;
 const CENTS = /^(-?\d+(?:\.\d+)?)c$/;

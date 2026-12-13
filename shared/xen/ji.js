@@ -1,10 +1,10 @@
 // Small-number JI toolkit for interactive pages (the Reference Library, the Practice Room, labs).
 //
-// Exact facts (factorisation, limits, monzos, ratio text) come from xen-tune-core, so every page
+// Exact facts (factorisation, limits, monzos, ratio text) come from XenCore, so every page
 // agrees with the rest of the platform. Ratios here are plain integers [n, d] and monzos plain
 // number arrays, so the fast paths (cents of a monzo, patent vals) can run inside search loops.
 // Pages that store or exchange intervals use shared/xen/tuning.js (interval text) instead.
-import * as X from '../xen-tune-core.browser.js';
+import * as X from './core.js';
 
 /** The primes of the 15-odd-limit: every monzo here is in this basis unless a page passes its own. */
 export const PRIMES = Object.freeze([2, 3, 5, 7, 11, 13]);
