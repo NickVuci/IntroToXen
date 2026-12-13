@@ -1,7 +1,6 @@
 {
   "title": "Just Intonation",
   "description": "Simple whole-number ratios used as musical intervals and chords.",
-  "backHref": "index.html",
   "sections": {
     "title": {
       "label": "Title",

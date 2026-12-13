@@ -1,9 +1,8 @@
-﻿(() => {
+(() => {
   const SECTION_ORDER = ["title", "animation", "lab", "exercises", "compose", "qa"];
-  const DEFAULT_LESSON_PATH = "lessons/example.json";
+  const DEFAULT_LESSON_PATH = "lessons/just-intonation.json";
   const SVG_NS = "http://www.w3.org/2000/svg";
   const shell = document.getElementById("lessonShell");
-  const backArrow = document.getElementById("backArrowTop");
   const dotsNav = document.querySelector(".bottomDots");
   const defaults = {
     title: {
@@ -540,7 +539,6 @@
     if (!visible.length) throw new Error("This lesson has no enabled sections.");
 
     document.title = asText(lesson.title, "Reusable Lesson Template");
-    backArrow.href = asText(lesson.backHref, "../");
     shell.replaceChildren();
     dotsNav.replaceChildren();
     dotsNav.hidden = false;
