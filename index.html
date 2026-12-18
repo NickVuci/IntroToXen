@@ -1,196 +1,111 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta
-    name="description"
-    content="An interactive concept map for learning xenharmonic music, from pitch and intervals to just intonation, MOS scales and temperaments, with a library, practice room and studio."
-  />
-  <title>Intro to Xen · Nick Vuci</title>
-  <script>
-    // Theme before first paint: the stored choice, else the device setting.
-    try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
-  </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Montserrat:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" />
-  <link rel="stylesheet" href="map.css?v=topics2" />
-</head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="description" content="Explore 21 connected lessons in xenharmonic music through an interactive 3D concept map or a 2D lesson map."><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Intro to Xen · Nick Vuci</title>
+<style>
+html,body{touch-action:none;overscroll-behavior:none;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,select,a{touch-action:manipulation}
 
-<body>
-  <header class="appBar">
-    <div class="appBarTop">
-      <a class="home" href="https://nickvuci.com" target="_blank" rel="noopener" aria-label="Nick Vuci — nickvuci.com">
-        <svg width="38" height="15" role="img" aria-hidden="true" viewBox="-9.89 0 209.79 80" shape-rendering="geometricPrecision">
-          <defs>
-            <clipPath id="nvClip"><rect x="-29.89" y="0" width="249.79" height="80" /></clipPath>
-            <linearGradient id="nvBlend" gradientUnits="userSpaceOnUse" x1="110" y1="0" x2="118" y2="0">
-              <stop offset="0" style="stop-color: var(--brand-blue)" />
-              <stop offset="1" style="stop-color: var(--gold)" />
-            </linearGradient>
-          </defs>
-          <polyline clip-path="url(#nvClip)" points="-17.74,102.14 0,72.14 38,7.86 76,72.14 114,7.86 152,72.14 190,7.86 207.74,-22.14" fill="none" stroke="url(#nvBlend)" stroke-width="16" stroke-linejoin="miter" stroke-miterlimit="10" />
-        </svg>
-        <span class="wordmark"><span class="n">Nick</span> <span class="v">Vuci</span></span>
-      </a>
-      <span class="appName">Intro to Xen</span>
-      <nav class="roomLinks" aria-label="Rooms">
-        <a href="library/index.html">Library</a>
-        <a href="practice/index.html">Practice</a>
-        <a href="studio/index.html">Studio</a>
-      </nav>
-      <button type="button" class="themeToggle" aria-pressed="false" aria-label="Switch to dark theme" title="Switch to dark theme">
-        <svg class="ti ti-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19.5 14.2A7.5 7.5 0 0 1 9.8 4.5a7.5 7.5 0 1 0 9.7 9.7Z" /></svg>
-        <svg class="ti ti-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3.6" /><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" /></svg>
-      </button>
-    </div>
-    <div class="standing" aria-label="Your progress">
-      <span class="standingText"><b class="completeCount">0</b> of <b class="totalCount">21</b> complete</span>
-      <span class="track" aria-hidden="true"><i class="trackFill"></i></span>
-
-    </div>
-  </header>
-
-  <main class="page">
-
-    <div class="viewBar">
-      <h1>Concepts</h1>
-      <button type="button" class="btn second switchView">Show map</button>
-    </div>
-    <section class="topics" hidden aria-label="Lessons">
-      <a class="featured" href="template.html?lesson=lessons/just-intonation.json">
-        <strong>Just Intonation <span aria-hidden="true">→</span></strong>
-        Hear a 4:5:6 chord and build your own scale.
-      </a>
-    </section>
-    <dialog class="preview" aria-labelledby="previewTitle"></dialog>
-    <div class="mapLayout">
-      <aside class="mapInspector" aria-live="polite"></aside>
-      <div class="mapColumn">
-        <button class="btn second arrangeMap" type="button" aria-pressed="false">Arrange map</button>
-        <section class="conceptMap" aria-label="Concept map. Choose a concept to see its key ideas and open its lesson.">
-          <svg class="mapLines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
-          <div class="conceptNodes"></div>
-        </section>
-        <div class="mapFoot">
-          <div class="mapLegend" aria-hidden="true">
-            <span><i class="legendLine"></i>Suggested order</span>
-            <span><i class="legendLine related"></i>Related idea</span>
-          </div>
-          <p class="mapHint">Choose a concept to see its key ideas. Drag concepts to arrange the map.</p>
-        </div>
-      </div>
-    </div>
-    <details class="extras">
-      <summary>Prototype applets &amp; settings</summary>
-        <div class="prototypes">
-          <label class="prototypesLabel" for="prototypeSelect">Prototype applets</label>
-          <div class="prototypesRow">
-            <select id="prototypeSelect">
-              <option value="">Choose a prototype to examine…</option>
-              <optgroup label="Just intonation">
-                <option value="applets/prototypes/ji-explorer.html">JI Explorer</option>
-              </optgroup>
-              <optgroup label="Equal tunings">
-                <option value="applets/prototypes/edo-explorer.html">EDO Explorer</option>
-              </optgroup>
-              <optgroup label="Generated collections (MOS)">
-                <option value="applets/prototypes/mos-explorer.html">MOS Explorer</option>
-              </optgroup>
-              <optgroup label="Linear temperaments">
-                <option value="applets/prototypes/temperament-workbench.html">Temperament Workbench</option>
-              </optgroup>
-              <optgroup label="Combined">
-                <option value="applets/prototypes/xenharmonic-workbench.html">Xenharmonic Workbench</option>
-                <option value="applets/prototypes/xenharmonic-workbench-copy.html">Xenharmonic Workbench (older copy)</option>
-              </optgroup>
-              <optgroup label="Composing">
-                <option value="applets/prototypes/mos-melody-engine.html">MOS Melody Engine</option>
-                <option value="applets/prototypes/mos-versette.html">MOS Versette</option>
-              </optgroup>
-              <optgroup label="Ear training">
-                <option value="applets/prototypes/ear-trainer-classic.html">Ear Trainer Classic</option>
-              </optgroup>
-            </select>
-            <a class="btn small prototypesOpen" id="prototypeOpen" href="#" target="_blank" rel="noopener" aria-disabled="true">Open</a>
-          </div>
-        </div>
-      <button type="button" class="btn danger small mapResetButton">Reset progress</button>
-    </details>
-    <noscript>
-      <section class="mapInspector">
-        <h2>Lessons</h2>
-        <p>The interactive map needs JavaScript. The lessons are still available.</p>
-        <ul class="lessonList">
-          <li><a href="template.html?lesson=lessons/pitch.json">Pitch</a></li>
-          <li><a href="template.html?lesson=lessons/notes.json">Notes</a></li>
-          <li><a href="template.html?lesson=lessons/intervals.json">Intervals</a></li>
-          <li><a href="template.html?lesson=lessons/generated-collection.json">Generator</a></li>
-          <li><a href="template.html?lesson=lessons/moments-of-symmetry.json">MOS</a></li>
-          <li><a href="template.html?lesson=lessons/chords.json">Chords</a></li>
-          <li><a href="template.html?lesson=lessons/scales.json">Scales</a></li>
-          <li><a href="template.html?lesson=lessons/period.json">Period</a></li>
-          <li><a href="template.html?lesson=lessons/harmonies.json">Harmonies</a></li>
-          <li><a href="template.html?lesson=lessons/just-intonation.json">Just Intonation</a></li>
-          <li><a href="template.html?lesson=lessons/melodies.json">Melodies</a></li>
-          <li><a href="harmonic-series.html">Harmonic Series</a></li>
-          <li><a href="template.html?lesson=lessons/commas.json">Commas</a></li>
-          <li><a href="template.html?lesson=lessons/neji.json">NEJI</a></li>
-          <li><a href="template.html?lesson=lessons/temperaments.json">Temperament</a></li>
-          <li><a href="template.html?lesson=lessons/otonal-utonal.json">Otonal and Utonal</a></li>
-          <li><a href="template.html?lesson=lessons/subharmonic-series.json">Subharmonic Series</a></li>
-          <li><a href="template.html?lesson=lessons/equal-tuning.json">Equal Tunings</a></li>
-          <li><a href="template.html?lesson=lessons/tonality-diamond.json">Tonality Diamond</a></li>
-          <li><a href="template.html?lesson=lessons/rtt.json">Regular Temperament Theory</a></li>
-          <li><a href="template.html?lesson=lessons/well-temperament.json">Well-Temperament</a></li>
-        </ul>
-      </section>
-    </noscript>
-  </main>
-
-  <script>
-    // Theme toggle: follows the device until pressed, then keeps the choice (key "theme").
-    (() => {
-      const button = document.querySelector(".themeToggle");
-      const media = window.matchMedia("(prefers-color-scheme: dark)");
-      const isDark = () => {
-        const set = document.documentElement.dataset.theme;
-        return set ? set === "dark" : media.matches;
-      };
-      const sync = () => {
-        const dark = isDark();
-        const label = dark ? "Switch to light theme" : "Switch to dark theme";
-        button.classList.toggle("isDark", dark);
-        button.setAttribute("aria-pressed", String(dark));
-        button.setAttribute("aria-label", label);
-        button.title = label;
-      };
-      button.addEventListener("click", () => {
-        const next = isDark() ? "light" : "dark";
-        document.documentElement.dataset.theme = next;
-        try { localStorage.setItem("theme", next); } catch (e) {}
-        sync();
-      });
-      media.addEventListener("change", sync);
-      sync();
-    })();
-  </script>
-  <script>
-    // Prototype picker: the selection sets the link; Open shows it in a new tab so the map stays put.
-    (() => {
-      const select = document.getElementById("prototypeSelect");
-      const open = document.getElementById("prototypeOpen");
-      const sync = () => {
-        const has = Boolean(select.value);
-        open.setAttribute("aria-disabled", String(!has));
-        open.href = has ? select.value : "#";
-      };
-      select.addEventListener("change", sync);
-      open.addEventListener("click", (e) => { if (!select.value) e.preventDefault(); });
-      sync();
-    })();
-  </script>
-  <script src="map.js?v=topics2"></script>
-</body>
-</html>
+*{box-sizing:border-box}body{margin:0;background:#030612;color:white;font:15px system-ui}canvas{display:block;touch-action:none;cursor:grab}
+header,footer{position:fixed;left:4%;right:4%;display:flex;align-items:center;gap:8px}header{top:3%;}b{margin-right:auto;font-size:20px;letter-spacing:-1px}b:before{content:'✳';color:#73eddd;margin-right:8px}
+button,a,select{border:1px solid #ffffff40;border-radius:30px;background:#0c1528de;color:white;font:inherit;padding:10px 16px;cursor:pointer;text-decoration:none}select{width:112px}button:hover,select:hover{border-color:#82ffea}
+footer{bottom:3%;justify-content:center;pointer-events:none}footer>*{pointer-events:auto}article{background:#071120e6;border:1px solid #8cd4ff40;padding:15px 20px;border-radius:22px;display:flex;align-items:center;gap:20px;max-width:800px}strong{font-size:21px}p{margin:4px 0 0;color:#bfd1e1;font-size:14px}a{background:#89f9dc;color:#001922;white-space:nowrap;font-weight:bold}small{color:#bed1e6;letter-spacing:.04em;text-align:center}
+@media(max-width:650px),(max-height:500px){button,select,a{padding:8px 10px;font-size:13px}select{width:91px}b{font-size:16px}header{gap:4px}article{padding:10px;gap:7px}strong{font-size:16px}p{font-size:12px}footer{gap:4px}small{font-size:11px}}
+@media(max-width:365px){b:before{display:none}header,footer{left:1%;right:1%}button,select{padding:7px}select{width:80px}}
+#hear,#cycle{font-size:12px;padding:7px 8px} @media(max-width:370px){#hear,#cycle{padding:6px 4px;font-size:11px}} @media(max-height:540px){article p:not(:has(button)){display:none}article{padding:4px 10px}footer{bottom:1%}} @media(max-height:700px) and (orientation:portrait){article p:not(:has(button)){display:none}footer{bottom:1%}} 
+#lost{position:fixed;top:42%;left:50%;transform:translate(-50%,-50%);white-space:nowrap}
+header{z-index:4}
+body{margin:0;height:100dvh;overflow:hidden}body>canvas{width:100vw!important;height:100dvh!important}
+body.planning #vr,body.planning footer,body.planning #lost{display:none}
+#plan{position:fixed;inset:0;z-index:3;background:radial-gradient(ellipse at 54% 36%,#112744 0%,#090f21 54%,#050918);padding:clamp(68px,10dvh,94px) 2vw 1.5dvh}
+#plan:not([hidden]){display:grid;grid-template-rows:minmax(0,1fr) clamp(58px,10dvh,84px);gap:1dvh}
+#mode[aria-expanded=true]{color:#a9fff0;border-color:#61decc}
+#network{position:relative;width:min(100%,1280px);height:100%;margin:auto;isolation:isolate}
+#paths{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#paths path{fill:none;stroke:#7093b6;stroke-width:1.5;stroke-linecap:round;opacity:.85}
+#paths .related{stroke:#bd9bdd;stroke-dasharray:2 5;opacity:.7}
+#paths .lit{stroke:#85f7da;stroke-width:2.4;opacity:1}
+#paths .dim{opacity:.23}
+#topics button{position:absolute;transform:translate(-50%,-50%);width:var(--width);height:var(--height);border-radius:12px;background:#101f35;border:1px solid #46607a;font-size:clamp(12px,min(1.4vw,1.9dvh),17px);font-weight:550;line-height:1.1;padding:2px 5px;display:flex;align-items:center;justify-content:center;gap:6px;text-wrap:balance}
+#topics img{height:80%;width:20%;object-fit:contain}
+#topics button:first-child{border-color:#ffbf83;color:#ffdaaa;background:#302337}
+#topics button:is(:hover,:focus-visible,.linked){border-color:#84eed9;background:#15333d}
+#topics button.current{color:#061b29;background:#a2f5e0;border-color:#dffff7}
+#topics button.current img{filter:brightness(.4)}
+#summary{display:flex;width:min(100%,1050px);align-items:center;justify-content:center;gap:12px;margin:auto;font-size:14px}
+#summary div{flex:1;min-width:0}
+#summary p{margin:3px 0 0}
+#summary strong{font-size:17px}
+#summary span{display:flex;align-items:center;gap:6px;color:#c3d8ec}
+#summary span:before{content:'';width:26px;border-bottom:2px solid #7596b6}
+#summary span+span:before{border-bottom:2px dotted #bd9bdd}
+#summary :is(a,button){flex-shrink:0}
+@media(max-width:760px),(max-height:550px){
+ #topics img{display:none}
+ #topics button{font-size:clamp(10px,min(3vw,1.76dvh),14px);border-radius:9px;padding:1px 2px}
+ #summary{font-size:12px;gap:7px}
+ #summary strong{font-size:13px}#summary p{display:none}
+ #summary :is(a,button){padding:9px;font-size:12px}
+ #plan{grid-template-rows:minmax(0,1fr) 42px!important}
+}
+@media(max-height:550px){header{top:1%}#plan{padding-top:46px;padding-bottom:2px;grid-template-rows:minmax(0,1fr) 34px!important}#summary :is(a,button){padding:6px 10px}}
+@media(max-width:480px){header{left:3%;right:3%}header button{font-size:12px;padding:8px}header b{font-size:14px}}
+</style>
+<style>
+#paths path{stroke-linejoin:round}
+@media(max-height:460px) and (orientation:landscape){#topics button{font-size:clamp(9px,2.8dvh,12px)}}
+@media(max-height:370px) and (orientation:landscape){#topics button{width:max(var(--width),20vw);font-size:9px;padding:0}}
+@media(min-width:761px) and (max-height:740px){#topics button{font-size:12px}}
+</style>
+<style>@media(max-height:510px) and (orientation:landscape){#topics button:nth-child(-n+3){max-width:16vw}}</style>
+<link rel="icon" href="musical-forms/nv.png">
+<style>
+#brand{display:flex;align-items:center;align-self:center;justify-content:center;background:none;border:none;border-radius:7px;padding:0;width:58px;height:42px;--brand-blue:#789cff;--gold:#efad32}
+#brand:hover{background:#111e38}
+#brand svg{width:93%}
+header b:before{display:none}
+header b{white-space:nowrap}
+#xa{display:flex;align-items:center;justify-content:center;gap:8px;border-color:#ccb99875;background:#151b2d;color:#eeddbf;padding:4px 12px 4px 5px;font-size:14px}
+#xa img,#community img{width:32px;height:32px;border-radius:50%;display:block}
+#xa:hover,#xa:focus-visible,#xa[aria-expanded=true]{border-color:#ffe1aa;box-shadow:0 0 16px #ffca6830}
+#community{position:fixed;inset:0;margin:auto;background:#0b1529;color:#f4f8ff;border:1px solid #b7c9ea44;width:min(380px,93vw);padding:22px;border-radius:22px;box-shadow:0 16px 75px #0009}
+#community::backdrop{background:#030716a6;backdrop-filter:blur(4px)}
+#community h2{font-size:21px;letter-spacing:-.5px;margin:14px 0 0}
+#community img{width:46px;height:46px}
+#community p{margin:7px 0 18px;line-height:1.5}
+#community a{display:flex;align-items:center;justify-content:space-between;padding:13px 17px;margin-top:9px;font-size:14px}
+#community a+a{border:1px solid #889ab95c;background:#14233c;color:white}
+#community a:hover{outline:2px solid #93f6e7}
+#closeXA{position:absolute;right:14px;top:14px;width:38px;height:38px;padding:0;font-size:22px}
+@media(max-width:740px),(max-height:520px){
+ #brand{width:42px;height:36px}
+ #xa{padding:3px}#xa span{display:none}#xa img{width:29px;height:29px}
+}
+@media(max-width:520px){
+ #brand{width:36px}header b{font-size:14px}
+ header select{width:65px}header button{padding:9px 7px}
+}
+@media(max-width:379px){header b{display:none}#brand{margin-right:auto}}
+@media(max-width:540px){header:has(#vr:not([hidden])) b{display:none}header:has(#vr:not([hidden])) #brand{margin-right:auto}}
+@media(max-height:420px){#community{padding:14px 18px}#community img{width:35px;height:35px}#community h2{margin-top:6px}#community p{margin-bottom:7px}}
+</style>
+<style>#home{display:grid;place-items:center;width:40px;height:40px;padding:0;flex-shrink:0}#mode{min-width:110px}@media(max-width:650px),(max-height:520px){#mode{min-width:88px}#home{width:36px;height:36px}}</style>
+<style>
+footer .begin,#summary .begin{display:inline-flex;align-items:center;justify-content:center;min-width:170px;padding:0 24px;height:44px;color:#042027;font-size:15px;background:#89f9dc;border:0;box-shadow:0 4px 22px #02121f77}
+.begin:hover,.begin:focus-visible{outline:2px solid white;outline-offset:3px}
+@media(max-height:550px){#summary .begin{height:32px;font-size:13px}}
+</style>
+</head><body>
+<header><a id="brand" href="https://nickvuci.com/" aria-label="Nick Vuci homepage" title="Nick Vuci · Home"><svg class="mark" viewBox="-9.89 0 209.79 80" aria-hidden="true"><defs><clipPath id="mkc"><rect x="-29.89" y="0" width="249.79" height="80"/></clipPath><linearGradient id="mkg" gradientUnits="userSpaceOnUse" x1="110" y1="0" x2="118" y2="0"><stop offset="0" style="stop-color:var(--brand-blue)"/><stop offset="1" style="stop-color:var(--gold)"/></linearGradient></defs><polyline clip-path="url(#mkc)" points="-17.74,102.14 0,72.14 38,7.86 76,72.14 114,7.86 152,72.14 190,7.86 207.74,-22.14" fill="none" stroke="url(#mkg)" stroke-width="10" stroke-linejoin="miter" stroke-miterlimit="10"/></svg></a>
+<b>Intro to Xen</b><button id="home" aria-label="Recenter map and clear selection" title="Recenter map"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v5 M12 18v5 M1 12h5 M18 12h5"/></svg></button><button id=mode aria-controls="plan" aria-expanded="false">Lesson map</button><button id=vr hidden>VR</button><button id="xa" type="button" aria-label="Xenharmonic Alliance Discord and Wiki" title="XA Discord and Xenharmonic Wiki" aria-haspopup="dialog" aria-controls="community" aria-expanded="false"><img src="musical-forms/the-xen.jpeg" alt=""><span>Join XA</span></button></header>
+<dialog id="community" aria-labelledby="xaTitle">
+<button id="closeXA" aria-label="Close community panel" autofocus>×</button>
+<img src="musical-forms/the-xen.jpeg" alt="The Xen" title="The Xen by Joakim Bang Larsen">
+<h2 id="xaTitle">Xenharmonic Alliance</h2>
+<p>Share a piece, ask about a tuning or find someone to make music with.</p>
+<a href="https://discord.com/invite/QhJBn3b2wX" target="_blank" rel="noopener noreferrer">Join XA on Discord <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3M4 3H13V12" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></a>
+<a href="https://en.xen.wiki/" target="_blank" rel="noopener noreferrer">Explore the Xenharmonic Wiki <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3M4 3H13V12" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></a>
+</dialog>
+<footer></footer>
+<button hidden id=lost onclick="document.getElementById('home').click()">Return to map</button>
+<section id="plan" hidden aria-label="Lesson map"><div id="network"><svg id="paths" aria-hidden="true"></svg><div id="topics"></div></div><div id="summary" aria-live="polite"></div></section>
+<div id="fallback" style="position:fixed;inset:40% 0 auto;text-align:center;z-index:5"><a href="classic.html">Open the classic lesson map</a></div>
+<script src="musical-forms/map.bundle.js"></script>
+</body></html>
