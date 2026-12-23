@@ -251,7 +251,7 @@ Done when: decisions are recorded here and test findings are written down.
 - [ ] Give each piece its own repo and tests that fit it: strict for XenCore, XenSound and XenRoll, light for XenStudio, which should be quick to change.
   - [x] 1. XenCore, XenSound and XenStudio each test and publish themselves, and lessons open `/XenStudio/` (23 December 2026).
   - [x] 2. XenCore gets the musical model: the project file, undo, edits, tracks, tuning and rhythm logic, MIDI export. XenSound gets playing and rendering projects (23 December 2026).
-  - [ ] 3. The piano roll separates from the rest of XenStudio, still inside its repo.
+  - [x] 3. The piano roll separates from the rest of XenStudio, still inside its repo. It works on any page with only XenCore, and pages can add overlays and lanes to it (23 December 2026).
   - [ ] 4. The piano roll moves to its own XenRoll repo, usable on any page.
   - [ ] 5. Tidy up: docs, folder and package names, old branches.
 
