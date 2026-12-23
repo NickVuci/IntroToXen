@@ -35,7 +35,8 @@ A platform on nickvuci.com for learning, exploring, practicing, researching and 
 
 - **Foundation: XenCore** (NickVuci/XenCore, formerly xen-tun-core). Exact math, musical data, rhythm and transport, and the project itself: its file, every edit, undo, tuning and MIDI export.
 - **Sound** ([XenSound](https://github.com/NickVuci/XenSound)) renders instruments, mixes audio, and plays and exports whole projects, using XenCore.
-- **Editor** ([XenStudio](https://github.com/NickVuci/XenStudio), formerly XenRoll) owns the piano roll, recording and the project's interface. It installs both libraries as ordinary packages.
+- **Piano roll** ([XenRoll](https://github.com/NickVuci/XenRoll)) shows and edits notes and curves in any tuning, on any page, using XenCore. Lessons and applets that need a roll use this one: [try it](https://nickvuci.github.io/XenRoll/).
+- **Editor** ([XenStudio](https://github.com/NickVuci/XenStudio)) is the app around the roll: panels, recording, files, lessons and the project's interface. It installs the three libraries as ordinary packages. Until 12 December the whole app was called XenRoll.
 - **Front door: nickvuci.com** (NickVuci/Directory). One shared header and theme, links into every room.
 
 The four rooms:
@@ -183,7 +184,7 @@ Five layers; a mathematical operation never depends on a UI component or audio c
 - **Application services:** persistence, search, project management, reference lookup, moving material between apps.
 - **User interfaces:** Classroom, Studio, Practice Room, Reference Library, Lab.
 
-XenCore owns math and musical logic. XenSound owns audio rendering. XenStudio and the other applications own their interfaces and services. Every musical object keeps three things apart: its mathematical identity, its mapping under a tuning, and its realized frequency. Exact JI ratios are never stored only as floats or cents.
+XenCore owns math and musical logic. XenSound owns audio rendering. XenRoll owns the piano roll. XenStudio and the other applications own their interfaces and services. Every musical object keeps three things apart: its mathematical identity, its mapping under a tuning, and its realized frequency. Exact JI ratios are never stored only as floats or cents.
 
 ### How the pieces connect today
 
@@ -252,7 +253,7 @@ Done when: decisions are recorded here and test findings are written down.
   - [x] 1. XenCore, XenSound and XenStudio each test and publish themselves, and lessons open `/XenStudio/` (23 December 2026).
   - [x] 2. XenCore gets the musical model: the project file, undo, edits, tracks, tuning and rhythm logic, MIDI export. XenSound gets playing and rendering projects (23 December 2026).
   - [x] 3. The piano roll separates from the rest of XenStudio, still inside its repo. It works on any page with only XenCore, and pages can add overlays and lanes to it (23 December 2026).
-  - [ ] 4. The piano roll moves to its own XenRoll repo, usable on any page.
+  - [x] 4. The piano roll moves to its own XenRoll repo, usable on any page, with strict tests in three browsers. XenStudio keeps a one-minute check and runs the rest at night (23 December 2026).
   - [ ] 5. Tidy up: docs, folder and package names, old branches.
 
 Done when: the JI lesson runs on current XenCore math, XenSound audio and the XenStudio project format with the same results.
@@ -360,7 +361,8 @@ Nothing is removed until its replacement works.
 | --- | --- | --- |
 | XenCore | Math and musical logic | Keep as the core |
 | XenSound | Audio engine | Shared synthesis and rendering |
-| XenStudio | Studio | Piano roll and composition |
+| XenRoll | Piano roll | Shared by the Studio, lessons and applets |
+| XenStudio | Studio | The app around the piano roll |
 | IntroToXen | Classroom, Practice Room, Library | Keep; move onto XenCore |
 | IntroToXen-Video | Classroom videos | Keep |
 | Directory | Front door (nickvuci.com) | Keep |
