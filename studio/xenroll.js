@@ -114,6 +114,6 @@ async function start() {
       $('action').onclick = () => save();
     } catch (error) { failure(error); }
   };
-  frame.src = '/XenCore/workstation/?xen-lesson=' + id;
+  frame.src = '/XenStudio/?xen-lesson=' + id;
 }
 start().catch(failure);

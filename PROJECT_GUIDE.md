@@ -187,9 +187,9 @@ XenCore owns math and musical logic. XenSound owns audio rendering. XenStudio an
 
 ### How the pieces connect today
 
-- **Lessons to the Studio:** `studio/xenroll.html` in IntroToXen frames the live XenStudio editor (`/XenCore/workstation/?xen-lesson=<id>`), passes the lesson's scale and task, and checks the result with `shared/xen/lesson-roll.js`. `studio/index.html` redirects there.
+- **Lessons to the Studio:** `studio/xenroll.html` in IntroToXen frames the live XenStudio editor (`/XenStudio/?xen-lesson=<id>`), passes the lesson's scale and task, and checks the result with `shared/xen/lesson-roll.js`. A push to XenStudio reaches the lessons in about a minute. The old address, `/XenCore/workstation/`, forwards there. `studio/index.html` redirects there.
 - **Generalized Tonnetz to the Studio:** a progression link opens in XenStudio as native Bass and Chords tracks (Tonnetz 1.0, XenCore `1108bb3`).
-- **Math and sound in IntroToXen:** math comes from XenCore's published bundle (`https://nickvuci.github.io/XenCore/lib/xen-tune-core.browser.js`, loaded once in `shared/xen/core.js`). Sound is still `audio/synth.js`; XenSound's bundle is published beside the math (`lib/xensound.browser.js`) and phase 1 moves IntroToXen onto it.
+- **Math and sound in IntroToXen:** math comes from XenCore's published bundle (`https://nickvuci.github.io/XenCore/lib/xen-tune-core.browser.js`, loaded once in `shared/xen/core.js`). Sound is still `audio/synth.js`; XenSound publishes its own bundle (`https://nickvuci.github.io/XenSound/lib/xensound.browser.js`) and phase 1 moves IntroToXen onto it.
 - **Project formats:** XenStudio uses `xen-workstation-project-v1`. IntroToXen's old Studio used `xen-project` v1 (`.xenproj.json`). Phase 1 picks one.
 
 ### Technical decisions
@@ -198,7 +198,7 @@ XenCore owns math and musical logic. XenSound owns audio rendering. XenStudio an
 - **Foundation:** XenCore is the main logic of the suite, as self-sufficient as possible. It is TypeScript built to plain JavaScript bundles that pages import.
 - **UI:** plain JavaScript throughout; no React.
 - **Studio:** XenStudio owns the workstation. Settled in practice by IntroToXen PR #9 on 12 December 2026.
-- **One source for math and sound:** no page keeps its own copy. IntroToXen pages take math from `shared/xen/` (over XenCore's published bundle) and, until phase 1 lands, sound from `audio/synth.js`. New applets import both libraries from `https://nickvuci.github.io/XenCore/lib/`. The one exception is the Practice Room's microphone pitch tracker, which needs a separate input-only audio context.
+- **One source for math and sound:** no page keeps its own copy. IntroToXen pages take math from `shared/xen/` (over XenCore's published bundle) and, until phase 1 lands, sound from `audio/synth.js`. New applets import the math from `https://nickvuci.github.io/XenCore/lib/` and the sound from `https://nickvuci.github.io/XenSound/lib/`. The one exception is the Practice Room's microphone pitch tracker, which needs a separate input-only audio context.
 - **Storage:** progress and saved work live client-side. Single projects export and import; a whole-session export and import is still to build.
 - **Exports:** XenStudio exports WAV and three MIDI modes (MPE, split tracks with pitch bend, notes with .scl/.kbm/.tun) for Reaper, Live and Bitwig.
 - **Lab completion:** each lab defines its own completion task.
@@ -224,7 +224,7 @@ Iframes keep working applets intact, isolate each lab's CSS and audio context, a
 
 - Check open-source options before building (SonicWeave, Temperaments library, xen-dev-utils, Moment of Symmetry, sw-synth, xen-midi, Scale Workshop, the RTT library). They serve as independent checks of XenCore's results, not dependencies.
 - Classify existing code as reuse, refactor, wrap, replace or retire. Nothing is deleted before its replacement is verified. "Mine, then archive" means move the useful parts first.
-- XenCore's own working rules are in its `AGENTS.md` and `docs/DEVELOPMENT_AND_CI_POLICY.md`.
+- Each repo's working rules are in its `AGENTS.md`: what it owns, what it may import, how to test and how to ship.
 - Keep this file and each repo's status file accurate. Update this file's status table whenever a phase item is ticked.
 
 ## Build plan
@@ -244,10 +244,16 @@ Done when: decisions are recorded here and test findings are written down.
 
 - [x] Port the temperament work on XenCore's `phase-8a-temperament` branch onto the current API (XenCore P-1, in M.01–M.09).
 - [ ] Move Generalized Tonnetz's temperament catalog into XenCore.
-- [x] Publish XenCore's browser bundle at a stable URL and point IntroToXen at it instead of the vendored copy (13 December 2026). XenSound's bundle is published beside it.
+- [x] Publish XenCore's browser bundle at a stable URL and point IntroToXen at it instead of the vendored copy (13 December 2026). XenSound's bundle is at `https://nickvuci.github.io/XenSound/lib/`.
 - [ ] Move IntroToXen's sound onto XenSound.
 - [ ] Choose the one project format, with a converter for saved lesson work if needed.
 - [x] Lessons compose in XenStudio (IntroToXen #9, 12 December 2026).
+- [ ] Give each piece its own repo and tests that fit it: strict for XenCore, XenSound and XenRoll, light for XenStudio, which should be quick to change.
+  - [x] 1. XenCore, XenSound and XenStudio each test and publish themselves, and lessons open `/XenStudio/` (23 December 2026).
+  - [ ] 2. XenCore gets the musical model: the project file, undo, edits, tracks, tuning and rhythm logic, MIDI export. XenSound gets playing and rendering projects.
+  - [ ] 3. The piano roll separates from the rest of XenStudio, still inside its repo.
+  - [ ] 4. The piano roll moves to its own XenRoll repo, usable on any page.
+  - [ ] 5. Tidy up: docs, folder and package names, old branches.
 
 Done when: the JI lesson runs on current XenCore math, XenSound audio and the XenStudio project format with the same results.
 
