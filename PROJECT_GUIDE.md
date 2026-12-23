@@ -1,17 +1,17 @@
 # Nick Vuci xenharmonic platform: master plan
 
-This is the one plan for everything in Nick's xenharmonic repos. It says what the platform is, what has been decided, where the build stands and what comes next. Last updated 2026-12-12.
+This is the one plan for everything in Nick's xenharmonic repos. It says what the platform is, what has been decided, where the build stands and what comes next. Last updated 2026-12-23.
 
 **How plans fit together.** Every other plan document is either a component plan that works inside this one, a status file that reports against it, or history. The [plan register](#plan-register) lists them all. When another document disagrees with this file, this file wins: fix the other document, or change this file first and say so.
 
 **End goal:** consolidate everything in Nick's GitHub repos into one platform on one foundation, XenCore, keeping as much existing work as possible. User-facing features are kept; the 15-odd-limit atlas stays whole for now and is pruned later. Technical details are left to the developer's (Claude's) judgment and recorded in the repo's own docs.
 
-## Where things stand (2026-12-12)
+## Where things stand (2026-12-23)
 
 | Phase | Goal | Status |
 | --- | --- | --- |
 | 0 | Settle and test | In progress: Tonnetz merged, this plan written; decisions and the hands-on test session open |
-| 1 | One foundation | Half done: lessons compose in XenStudio, temperament port done, IntroToXen math on XenCore's published bundle; sound, project format and the Tonnetz catalog still split |
+| 1 | One foundation | Half done: lessons compose in XenStudio, temperament port done, IntroToXen math on XenCore's published bundle, and XenCore, XenSound, XenRoll and XenStudio each have a repo, tests and a page of their own; sound, project format and the Tonnetz catalog still split |
 | 2 | One front door | Not started |
 | 3 | XenStudio lesson integration | Mostly done for JI; scale builder and retiring `studio/` open |
 | 4 | Fill the Classroom | Not started (19 of 21 lessons still have a placeholder video or lab) |
@@ -19,11 +19,11 @@ This is the one plan for everything in Nick's xenharmonic repos. It says what th
 | 6 | Lab and hardware | Started: Generalized Tonnetz sends progressions to XenStudio |
 | 7 | The works | Not started; can start any time |
 
-The last two days (11–12 December) went into XenStudio, the piano roll formerly called XenRoll: a new layout, tracks, microphone recording, WAV export, a mixer, copy and paste, and links from the JI lesson and Generalized Tonnetz. That work pulled phases 3 and 6 forward. None of it has been checked on a physical phone, by ear or in a DAW yet, which is why the test session in phase 0 comes next.
+XenStudio got a new layout, tracks, microphone recording, WAV export, a mixer, copy and paste, and links from the JI lesson and Generalized Tonnetz on 11–12 December, which pulled phases 3 and 6 forward. On 23 December the code was sorted: the maths and the musical model into XenCore, everything that sounds into XenSound, the piano roll into XenRoll, and the app around it in XenStudio. No results from a physical phone, by ear or from a DAW are written down yet, which is why the test session in phase 0 comes next.
 
 ### Next up, in order
 
-1. **Hands-on test session (phase 0).** XenStudio on your phone, tablet and desktop Safari; XenSound by ear; MIDI export in Reaper, Live and Bitwig; the JI lesson and Tonnetz handoffs. Write the findings down. Also decide whether to keep any part of the two XenStudio redesign commits from 12 December that were rolled back (`d4d788c`, `1ee2d4f`).
+1. **Hands-on test session (phase 0).** XenStudio on your phone, tablet and desktop Safari; XenSound by ear; MIDI export in Reaper, Live and Bitwig; the JI lesson and Tonnetz handoffs. Follow [XenStudio's checklist](https://github.com/NickVuci/XenStudio/blob/main/docs/DEVICE_CHECKLIST.md) and write the findings down. Also decide whether to keep any part of the two XenStudio redesign commits from 12 December that were rolled back (`d4d788c`, `1ee2d4f`).
 2. **Make the pending decisions** (see [Decisions](#decisions)).
 3. **One project format and one math and sound source (phase 1)**, before more lessons are written.
 4. **Publish the platform at nickvuci.com (phase 2).**
@@ -205,6 +205,7 @@ XenCore owns math and musical logic. XenSound owns audio rendering. XenRoll owns
 - **Lab completion:** each lab defines its own completion task.
 - **Wiki:** the Xen Wiki is the only wiki linked.
 - **Site layout (IntroToXen):** concept map at `index.html`, lessons in `lessons/` (rendered by `template.html`), labs in `applets/`, videos in `animations/`, rooms in `library/`, `practice/` and `studio/`, shared code in `shared/`. `workstation/` and `studio/index.html` only redirect.
+- **Repo layout:** the four engine repos look alike. The code is in `src/`, the tests in `tests/`, what is true now in `docs/`, and the rules in `AGENTS.md`. XenCore also has `packages/`, for its music, rhythm, transport and project parts. Records of finished work are not kept as documents: they are in the Git history, and for the engine and the Studio all together at [XenCore v0.1.1](https://github.com/NickVuci/XenCore/tree/v0.1.1/docs).
 - **Licences:** MIT for IntroToXen, XenCore, XenStudio, XenSound, TemperamentExplorer and Directory (licence files still missing in TemperamentExplorer and Directory). Generalized Tonnetz keeps its own non-commercial licence.
 - **Pitch rule:** degree notes over an exact-text scale, with direct-interval notes allowed.
 - **Brand:** Nick Vuci house style, logo linking to nickvuci.com except on the homepage, light and dark themes on every page.
@@ -235,7 +236,7 @@ Phases 0 to 3 join what exists. Phases 4 to 7 grow it. Videos and simple lessons
 ### 0. Settle and test
 
 - [ ] Make the pending decisions below.
-- [ ] One hands-on session: XenStudio on your devices, XenSound by ear, MIDI in your DAWs, HexBoard. This also covers XenCore's open B.04.2 physical acceptance.
+- [ ] One hands-on session: XenStudio on your devices, XenSound by ear, MIDI in your DAWs, HexBoard. [XenStudio's checklist](https://github.com/NickVuci/XenStudio/blob/main/docs/DEVICE_CHECKLIST.md) has the steps.
 - [x] Merge the Generalized Tonnetz branch (1.0.0 released 12 December 2026).
 - [x] Update the project guide into this master plan (12 December 2026).
 
@@ -249,12 +250,12 @@ Done when: decisions are recorded here and test findings are written down.
 - [ ] Move IntroToXen's sound onto XenSound.
 - [ ] Choose the one project format, with a converter for saved lesson work if needed.
 - [x] Lessons compose in XenStudio (IntroToXen #9, 12 December 2026).
-- [ ] Give each piece its own repo and tests that fit it: strict for XenCore, XenSound and XenRoll, light for XenStudio, which should be quick to change.
+- [x] Give each piece its own repo and tests that fit it: strict for XenCore, XenSound and XenRoll, light for XenStudio, which should be quick to change (23 December 2026).
   - [x] 1. XenCore, XenSound and XenStudio each test and publish themselves, and lessons open `/XenStudio/` (23 December 2026).
   - [x] 2. XenCore gets the musical model: the project file, undo, edits, tracks, tuning and rhythm logic, MIDI export. XenSound gets playing and rendering projects (23 December 2026).
   - [x] 3. The piano roll separates from the rest of XenStudio, still inside its repo. It works on any page with only XenCore, and pages can add overlays and lanes to it (23 December 2026).
   - [x] 4. The piano roll moves to its own XenRoll repo, usable on any page, with strict tests in three browsers. XenStudio keeps a one-minute check and runs the rest at night (23 December 2026).
-  - [ ] 5. Tidy up: docs, folder and package names, old branches.
+  - [x] 5. Each repo holds only its own documents, in the same simple folders, and the merged branches are gone (23 December 2026).
 
 Done when: the JI lesson runs on current XenCore math, XenSound audio and the XenStudio project format with the same results.
 
@@ -310,9 +311,9 @@ Done when: a find in the Lab plays in the Studio and on the HexBoard.
 
 Sketching miniatures early will show what the Studio lacks.
 
-### Engine track (XenCore)
+### Engine track
 
-XenCore runs its own numbered milestones under phases 1, 3 and 6. Details and evidence are in [XenCore/docs/ROADMAP.md](https://github.com/NickVuci/XenCore/blob/master/docs/ROADMAP.md).
+The engine and the Studio were built in numbered milestones. What each repo has and what is open is on its own page: [XenCore](https://github.com/NickVuci/XenCore/blob/master/docs/ROADMAP.md), [XenSound](https://github.com/NickVuci/XenSound/blob/main/docs/STATUS.md) and [XenStudio](https://github.com/NickVuci/XenStudio/blob/main/docs/STATUS.md).
 
 | Milestone | What | State |
 | --- | --- | --- |
@@ -324,7 +325,7 @@ XenCore runs its own numbered milestones under phases 1, 3 and 6. Details and ev
 | B.08.1 | MIDI export (three modes) | On master |
 | XenStudio UX | Piano-roll redesign, tracks, microphone, mixer, lesson and Tonnetz import | On master, 11–12 December 2026 |
 
-No versioned release has been published.
+The three libraries get a version tag with every change (`v0.1.1` and so on). XenStudio has no versions: `main` is live.
 
 ## Decisions
 
@@ -399,8 +400,8 @@ Every plan document found across the repos and Claude Docs on 12 December 2026, 
 | --- | --- | --- |
 | This file | Master plan | Current |
 | [IntroToXen ROADMAP.md](ROADMAP.md) | Classroom, Practice Room and Library task list | Status file under this plan |
-| [XenCore docs/ROADMAP.md](https://github.com/NickVuci/XenCore/blob/master/docs/ROADMAP.md) | Engine and Studio milestones | Status file under this plan |
-| XenCore milestone specs (`docs/B0*`, `docs/xensound/`) | Engine specifications and evidence | Component |
+| [XenCore docs/ROADMAP.md](https://github.com/NickVuci/XenCore/blob/master/docs/ROADMAP.md), [XenSound docs/STATUS.md](https://github.com/NickVuci/XenSound/blob/main/docs/STATUS.md), [XenStudio docs/STATUS.md](https://github.com/NickVuci/XenStudio/blob/main/docs/STATUS.md) | What each has and what is open | Status files under this plan |
+| XenCore milestone records (`docs/B02*` and `docs/B03*`, the others [at v0.1.1](https://github.com/NickVuci/XenCore/tree/v0.1.1/docs)), XenSound `docs/history` | How the engine and the Studio were worked out | Historical |
 | XenCore `docs/plan/PLAN.md`, `PHASES.md`, `PHASE_2_PLAN.md`, `PHASE_3_PLAN.md` | Original math library plans | Historical; design rules still apply |
 | GeneralizedTonnetz `CONSOLIDATION_PLAN.md` | Lattice merge | Component; done except archiving the old repos |
 | TemperamentExplorer `docs/COMPOSITION_SUITE_PLAN.md` | Temperament Lab composer | Component; phases 5–8 wait on a pending decision |
