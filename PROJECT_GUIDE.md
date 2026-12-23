@@ -33,9 +33,9 @@ The last two days (11–12 December) went into XenStudio, the piano roll formerl
 
 A platform on nickvuci.com for learning, exploring, practicing, researching and composing xenharmonic music, built so theory is always tied to hearing and making music. It has one foundation, one front door, four rooms and a Lab.
 
-- **Foundation: XenCore** (NickVuci/XenCore, formerly xen-tun-core). Exact math, musical data, rhythm and transport.
-- **Sound** ([XenSound](https://github.com/NickVuci/XenSound)) renders instruments and mixes audio using XenCore math.
-- **Editor** ([XenStudio](https://github.com/NickVuci/XenStudio), formerly XenRoll) owns the piano roll, recording, project UI and exports. It uses both libraries.
+- **Foundation: XenCore** (NickVuci/XenCore, formerly xen-tun-core). Exact math, musical data, rhythm and transport, and the project itself: its file, every edit, undo, tuning and MIDI export.
+- **Sound** ([XenSound](https://github.com/NickVuci/XenSound)) renders instruments, mixes audio, and plays and exports whole projects, using XenCore.
+- **Editor** ([XenStudio](https://github.com/NickVuci/XenStudio), formerly XenRoll) owns the piano roll, recording and the project's interface. It installs both libraries as ordinary packages.
 - **Front door: nickvuci.com** (NickVuci/Directory). One shared header and theme, links into every room.
 
 The four rooms:
@@ -250,7 +250,7 @@ Done when: decisions are recorded here and test findings are written down.
 - [x] Lessons compose in XenStudio (IntroToXen #9, 12 December 2026).
 - [ ] Give each piece its own repo and tests that fit it: strict for XenCore, XenSound and XenRoll, light for XenStudio, which should be quick to change.
   - [x] 1. XenCore, XenSound and XenStudio each test and publish themselves, and lessons open `/XenStudio/` (23 December 2026).
-  - [ ] 2. XenCore gets the musical model: the project file, undo, edits, tracks, tuning and rhythm logic, MIDI export. XenSound gets playing and rendering projects.
+  - [x] 2. XenCore gets the musical model: the project file, undo, edits, tracks, tuning and rhythm logic, MIDI export. XenSound gets playing and rendering projects (23 December 2026).
   - [ ] 3. The piano roll separates from the rest of XenStudio, still inside its repo.
   - [ ] 4. The piano roll moves to its own XenRoll repo, usable on any page.
   - [ ] 5. Tidy up: docs, folder and package names, old branches.
