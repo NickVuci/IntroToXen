@@ -6,7 +6,7 @@ Status of this repo's part of the [master plan](PROJECT_GUIDE.md): the Classroom
 
 - 21-concept MVP map on the concept map page, with mobile navigation (#11).
 - A lesson file for every concept, built on the JI lesson's shape; mobile lessons have named navigation and touch controls (#10).
-- JI lesson complete: video, lab, exercises and composition. The lab and exercises open XenStudio, in `studio/xenroll.html`, which frames `/XenCore/workstation/` and checks each task with `shared/xen/lesson-roll.js` (#9).
+- JI lesson complete: video, lab, exercises and composition. The lab and exercises open XenStudio, in `studio/xenroll.html`, which frames `/XenStudio/` and checks each task with `shared/xen/lesson-roll.js` (#9).
 - `studio/index.html` and `workstation/` redirect to XenStudio.
 - Reference Library: the 15-odd-limit atlas at `library/index.html`.
 - Practice Room: the odd-limit ear trainer (copied from NickVuci/OddLimitEarTrainer at 95695ee) at `practice/index.html`.
@@ -19,7 +19,7 @@ Grouped by master plan phase.
 ### Phase 1: one foundation
 
 - [x] Replace the vendored `shared/xen-tune-core.browser.js` with XenCore's published bundle (13 December 2026). The unit tests pass on it, and the Reference Library and Practice Room render the same text as with the old copy.
-- [ ] Move `audio/synth.js` users onto XenSound. Its browser bundle is published beside the math at `https://nickvuci.github.io/XenCore/lib/xensound.browser.js`.
+- [ ] Move `audio/synth.js` users onto XenSound. XenSound publishes its browser bundle at `https://nickvuci.github.io/XenSound/lib/xensound.browser.js`.
 - [ ] Settle one project format with XenCore (`xen-workstation-project-v1` versus this repo's `xen-project` v1) and convert saved lesson work if needed.
 
 ### Phase 2: one front door

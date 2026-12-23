@@ -1,5 +1,6 @@
 // Headless-browser walk through the JI lesson exercises. Needs Playwright and Chrome:
-//   Serve IntroToXen and the XenCore dist folder as siblings at /IntroToXen and /XenCore.
+//   Serve this folder and XenStudio's dist/pages (npm run build:site there) as siblings at
+//   /IntroToXen and /XenStudio.
 //   node tests/browser-flow.mjs http://127.0.0.1:8765/IntroToXen /tmp/shots
 // Not part of node --test; run it by hand after interface changes.
 import { createRequire } from 'node:module';
