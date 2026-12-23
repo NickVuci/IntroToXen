@@ -255,7 +255,7 @@ Done when: decisions are recorded here and test findings are written down.
   - [x] 2. XenCore gets the musical model: the project file, undo, edits, tracks, tuning and rhythm logic, MIDI export. XenSound gets playing and rendering projects (23 December 2026).
   - [x] 3. The piano roll separates from the rest of XenStudio, still inside its repo. It works on any page with only XenCore, and pages can add overlays and lanes to it (23 December 2026).
   - [x] 4. The piano roll moves to its own XenRoll repo, usable on any page, with strict tests in three browsers. XenStudio keeps a one-minute check and runs the rest at night (23 December 2026).
-  - [x] 5. Each repo holds only its own documents, in the same simple folders, and the merged branches are gone (23 December 2026).
+  - [x] 5. Each repo holds only its own documents, in the same simple folders (23 December 2026).
 
 Done when: the JI lesson runs on current XenCore math, XenSound audio and the XenStudio project format with the same results.
 
