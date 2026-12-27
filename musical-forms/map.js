@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { example, paint, playExample } from './glyphs.js';
 const nodes = [
     {
       id: "pitch",
@@ -232,46 +233,59 @@ const wash=new T.ShaderMaterial({
 })
 const backdrop=new T.Mesh(new T.PlaneGeometry(2,2),wash)
 backdrop.frustumCulled=false;backdrop.renderOrder=-100;scene.add(backdrop)
-let audio,variant=0
-function play(i){
-if(i!=9&&i!=4)return
-audio??=new AudioContext();audio.resume()
-let g=audio.createGain();g.connect(audio.destination)
-let now=audio.currentTime
-let notes=i==9?[1,[1.5,1.25,1.75][variant]]:Array.from({length:[5,7,12][variant]},(_,k)=>2**((k*Math.log2(1.5))%1)).sort((a,b)=>a-b).concat(2)
-notes.forEach((v,k)=>{let o=audio.createOscillator(),amp=audio.createGain(),t=now+(i==4?k*.185:0),len=i==4?.42:2.3;o.frequency.value=220*v;o.connect(amp).connect(g);amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(.095,t+.025);amp.gain.exponentialRampToValueAtTime(.0001,t+len);o.start(t);o.stop(t+len+.1)})}
-function paint(c,i,v){
-let tau=Math.PI*2,s=Math.sin,b=Math.cos,col=colors[i];c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,640,640);c.translate(320,320);c.lineJoin='round';c.lineCap='round'
-function line(f,N=150,w=5,a=1,color=col){c.beginPath();for(let k=0;k<=N;k++)c.lineTo(...f(k/N));c.strokeStyle=color;c.globalAlpha=a;c.lineWidth=w;c.stroke()}
-function dot(x,y,r=10,color='#fff'){c.fillStyle=color;c.globalAlpha=1;c.beginPath();c.arc(x,y,r,0,tau);c.fill()}
-function txt(str,x,y,size=62){c.globalAlpha=1;c.fillStyle='white';c.textAlign='center';c.font='bold '+size+'px Arial';c.fillText(str,x,y)}
-function polar(t,r){return [s(t*tau)*r,-b(t*tau)*r]}
-if(i==4){
-let seq=[2,3,5,7,12],step=Math.log2(1.5)
-seq.slice(0,3+v).forEach((n,j)=>{let r=(j+1)*264/(3+v)
-line(t=>polar(t,r),180,5,.9)
-for(let k=0;k<n;k++){line(t=>polar(k*step,r*(1-t/(j+1))),1,5,1);dot(...polar(k*step,r),9,k>=(seq[j-1]||0)?'white':col)}})
-}else if(i==9||i==0||i==2||i==12||i==7){
-let [p,q]=i==9?[[3,2],[5,4],[7,4]][v]:i==12?[5.15,5]:i==7?[2,1]:i==0?[2,2]:[3,2]
-for(let k=0;k<26;k++)line(t=>[t*574-287,130*s(t*tau*q+k*.072)+k*3-39],200,3,.34)
-line(t=>[t*574-287,130*s(t*tau*q)],220,8)
-if(i!=0)line(t=>[t*574-287,130*s(t*tau*p)],280,8,1,'#fff3ba')
-if(i==9)txt(p+' : '+q,0,257,86)
-}else if([11,16,15,5,1,8,10].includes(i)){
-let n=[11,16].includes(i)?12:i==1?1:5
-for(let k=1;k<=n;k++){let y=(k-(n+1)/2)*490/n*(i==16?-1:1)
-line(t=>[t*500-250,y+Math.min(126,180/n)*s(t*tau*k)],240,7,.95);dot(-260,y,7)}
-}else if([17,13,6,3].includes(i)){
-let n=i==6?7:12;line(t=>polar(t,245),180,5)
-let pt=k=>polar(i==6?[0,2,4,5,7,9,11,12][k%7]/12:k*(i==13?Math.log2(1.5):7/12),245)
-for(let k=0;k<n;k++){dot(...pt(k),14);line(t=>pt(k+t*(i==6?2:1)),1,5,.8)}
-}else if(i==18){
-for(let x=-2;x<=2;x++)for(let y=-2;y<=2;y++){let X=(x+y)*65,Y=(x-y)*65;dot(X,Y,12);if(x<2)line(t=>[X+65*t,Y+65*t],1);if(y<2)line(t=>[X+65*t,Y-65*t],1)}
-}else{
-for(let k=0;k<20;k++)line(t=>[250*s(t*tau*3+k*.09),235*s(t*tau*(i==14?2:4)+k*.12)],300,4,.65)}
+const audio = window.XenAudio;
+const sound = $('#sound');
+let muted = false;
+try { muted = localStorage.getItem('xen.map.muted') === 'true'; } catch {}
+function updateSound() {
+  sound.setAttribute('aria-pressed', String(muted));
+  sound.title = muted ? 'Unmute map sounds' : 'Mute map sounds';
+  if (muted) audio?.stopNotes();
 }
+sound.onclick = () => {
+  muted = !muted;
+  updateSound();
+  try { localStorage.setItem('xen.map.muted', String(muted)); } catch {}
+};
+updateSound();
 
-
+// Resume within the gesture, then schedule only once the camera arrives.
+function unlockSound() {
+  if (!muted) audio?.resume().catch(() => {});
+}
+const defaultVariant = id => id === 'moments-of-symmetry' ? 1 : 0;
+let variant = 0;
+let animation = null;
+function repaint(i, score, elapsed) {
+  const map = items[i].ball.material.map;
+  paint(map.image.getContext('2d'), nodes[i].id, colors[i], score, elapsed);
+  map.needsUpdate = true;
+}
+function stopExample() {
+  if (flight) flight.cue = false;
+  audio?.stopNotes();
+  if (animation) repaint(animation.i, animation.score);
+  animation = null;
+}
+function arrive() {
+  const score = example(nodes[active].id, variant);
+  if (!muted && audio) playExample(audio, score);
+  if (!reduce) animation = { i: active, score, start: performance.now() };
+}
+function animateExample() {
+  if (!animation) return;
+  const { i, score, start } = animation;
+  const elapsed = (performance.now() - start) / 1000;
+  if (reduce || elapsed >= score.length) {
+    repaint(i, score);
+    animation = null;
+  } else {
+    repaint(i, score, elapsed);
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopExample();
+});
 
 const anchors=[0,4,9,11,14],colors=['#ffbc74','#ffbc74','#ffbc74','#a38cff','#a38cff','#ffbc74','#b69aff','#a38cff','#ffbc74','#42fce8','#a38cff','#ff8aba','#5be3ff','#5be3ff','#65b7ff','#ff8aba','#ff8aba','#65b7ff','#ff8aba','#65b7ff','#65b7ff']
 scene.add(new T.AmbientLight(0xffffff,.14));let sun=new T.DirectionalLight(0xfffaff,3.6);sun.position.set(-5,6,2);scene.add(sun)
@@ -292,7 +306,7 @@ function label(str){
  return tag
 }
 let targets=[],items=nodes.map((n,i)=>{
-let group=new T.Group(),color=colors[i],map=texture(640,640,c=>paint(c,i,i==4?1:0))
+let group=new T.Group(),color=colors[i],map=texture(640,640,c=>paint(c,n.id,color,example(n.id,defaultVariant(n.id))))
 let ball=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false})),halo=new T.Sprite(new T.SpriteMaterial({color,map:glow,opacity:.28,depthWrite:false,blending:T.AdditiveBlending})),tag=label(i===19?'RTT':n.title)
 ball.scale.setScalar(2.45);ball.renderOrder=tag.renderOrder=1;halo.scale.setScalar(3.6);group.add(ball,halo,tag);world.add(group)
 
@@ -301,7 +315,7 @@ ball.scale.setScalar(2.45);ball.renderOrder=tag.renderOrder=1;halo.scale.setScal
 ball.userData.i=tag.userData.i=i;targets.push(ball,tag)
 return {group,tag,ball,halo,to:new V(),radius:0}
 })
-let edges=links.map(l=>{let a=nodes.findIndex(n=>n.id==l.from),b=nodes.findIndex(n=>n.id==l.to),line=new T.Line(new T.BufferGeometry().setFromPoints([new V(),new V()]),new T.LineBasicMaterial({color:l.type=='related'?0xd891ff:0x83deff,transparent:true,opacity:.17}));line.frustumCulled=false;world.add(line);return {a,b,line}})
+let edges=links.map(l=>{let a=nodes.findIndex(n=>n.id==l.from),b=nodes.findIndex(n=>n.id==l.to),line=new T.Line(new T.BufferGeometry().setFromPoints([new V(),new V()]),new T.LineBasicMaterial({color:l.type=='related'?0xd891ff:0x83deff,transparent:true,depthWrite:false,opacity:.17}));line.frustumCulled=false;world.add(line);return {a,b,line}})
 const plan=$('#plan'),mode=$('#mode'),tiles=$('#topics'),summary=$('#summary'),paths=$('#paths')
 const order=[0,1,2,5,6,3,7,8,10,4,9,17,11,12,13,16,14,15,19,20,18]
 
@@ -369,7 +383,7 @@ function lessonLink(n){
  return '<a class="begin" href="'+n.lesson+'" target="_blank" rel="noopener" aria-label="Begin lesson — '+n.title+'">Begin lesson</a>'
 }
 function selectLesson(i){
- if(i!==active)go(i)
+ if(i!==active)go(i,true)
  buttons.forEach((btn,k)=>{
   btn.className=k===i?'current':routes.some(r=>r.a===k&&r.b===i||r.b===k&&r.a===i)?'linked':''
   btn.setAttribute('aria-label',nodes[k].title);btn.setAttribute('aria-pressed',k===i)
@@ -382,7 +396,9 @@ function showPlan(open){
  keys.clear();touches.clear();pair=start=null;cancel()
  mode.textContent=open?'3D map':'Lesson map'
  mode.setAttribute('aria-expanded',String(open))
- if(!open){
+ if(open)stopExample()
+ else{
+  if(flight?.cue)unlockSound()
   // Finish the camera and node transition before uncovering the canvas.
   if(roaming||(!flight&&active>=0&&eye.distanceTo(pivot)<.001))go(active)
   if(flight)flight.time=flight.duration
@@ -395,7 +411,6 @@ function showPlan(open){
 new ResizeObserver(arrangePlan).observe($('#network'))
 mode.onclick=()=>showPlan(plan.hidden)
 $('#home').onclick=()=>{keys.clear();go(-1);if(!plan.hidden)selectLesson(-1)}
-function refresh(){for(let i of [4,9]){let map=items[i].ball.material.map;paint(map.image.getContext('2d'),i,i==active?variant:i==4?1:0);map.needsUpdate=true}}
 const clamp=T.MathUtils.clamp, velocity=new V(),stick=new V(),keys=new Set(),eye=new V()
 let start=null,vx=0,vy=0,az=0,el=0,clock=0,flight=null,wheel=0
 const rig=new T.Group();scene.add(rig);rig.add(cam)
@@ -422,15 +437,24 @@ function fly(i,a,b,zoom=1){
  duration:clamp(.87+pivot.distanceTo(dest)*.063+Math.abs(turn)*.14,.82,1.65)}
  zoomFactor=zoom
 }
-function go(i){
- if(i!==active){variant=i===4?1:0;active=i;refresh()}
+function go(i,selected=false){
+ stopExample()
+ if(i!==active){
+  if(active>=0 && variant!==defaultVariant(nodes[active].id)){
+   const id=nodes[active].id
+   repaint(active,example(id,defaultVariant(id)))
+  }
+  active=i
+  variant=i<0?0:defaultVariant(nodes[i].id)
+ }
  pan.setScalar(0)
  basis.set(el,az,0,'YXZ')
  layout()
  fly(i,i<0?0:az,i<0?0:el)
+ flight.cue=selected && i>=0
 }
 const xa=$('#xa'),community=$('#community')
-xa.onclick=()=>{keys.clear();xa.setAttribute('aria-expanded','true');community.showModal()}
+xa.onclick=()=>{stopExample();keys.clear();xa.setAttribute('aria-expanded','true');community.showModal()}
 $('#closeXA').onclick=()=>community.close()
 community.addEventListener('click',e=>{
  const r=community.getBoundingClientRect()
@@ -567,7 +591,11 @@ function step(dt){
  az=yaw=f.a+f.turn*u;el=pitch=f.b+f.tilt*u
  web(dt);distance=T.MathUtils.lerp(f.radius,framing()*zoomFactor,u)
  items.forEach((o,i)=>o.group.position.lerpVectors(f.positions[i],o.live,u))
- if(t>=1){flight=null;if(start){start.a=az;start.b=el}}
+ if(t>=1){
+  flight=null
+  if(start){start.a=az;start.b=el}
+  if(f.cue&&!roaming)arrive()
+ }
  }else{
  pivot.copy(target)
  if(!start){
@@ -663,11 +691,16 @@ function hit(){
  })||hits[0]
  if(chosen){
   const i=chosen.object.userData.i
-  const musical=i===4||i===9
-  if(musical&&active===i){
-   if(chosen.object===items[i].ball){variant=(variant+1)%3;refresh()}
-  }else go(i)
-  if(musical)play(i)
+  unlockSound()
+  if(i===active && !roaming && !flight){
+   stopExample()
+   const id=nodes[i].id
+   if(chosen.object===items[i].ball && (id==='moments-of-symmetry'||id==='just-intonation')){
+    variant=(variant+1)%3
+    repaint(i,example(id,variant))
+   }
+   arrive()
+  }else if(i!==active||roaming)go(i,true)
  }
  else if(active>=0)go(-1)
 }
@@ -763,6 +796,7 @@ function drawMap(t,instant){
 if((!plan.hidden&&!instant)||community.open)return
 step(Math.min(.1,Math.max(0,t-last)*.001));let f=instant||reduce||vr?1:1-Math.exp(-Math.min(150,t-last)/150);last=t
 
+animateExample()
 rig.updateMatrixWorld(true)
 
 const forward=cam.getWorldDirection(new V()),up=new V(0,1,0).applyQuaternion(cam.quaternion)

@@ -86,15 +86,23 @@ header b{white-space:nowrap}
 @media(max-width:540px){header:has(#vr:not([hidden])) b{display:none}header:has(#vr:not([hidden])) #brand{margin-right:auto}}
 @media(max-height:420px){#community{padding:14px 18px}#community img{width:35px;height:35px}#community h2{margin-top:6px}#community p{margin-bottom:7px}}
 </style>
-<style>#home{display:grid;place-items:center;width:40px;height:40px;padding:0;flex-shrink:0}#mode{min-width:110px}@media(max-width:650px),(max-height:520px){#mode{min-width:88px}#home{width:36px;height:36px}}</style>
+<style>#home,#sound{display:grid;place-items:center;width:40px;height:40px;padding:0;flex-shrink:0}#mode{min-width:110px}@media(max-width:650px),(max-height:520px){#mode{min-width:88px}#home,#sound{width:36px;height:36px}}</style>
 <style>
 footer .begin,#summary .begin{display:inline-flex;align-items:center;justify-content:center;min-width:170px;padding:0 24px;height:44px;color:#042027;font-size:15px;background:#89f9dc;border:0;box-shadow:0 4px 22px #02121f77}
 .begin:hover,.begin:focus-visible{outline:2px solid white;outline-offset:3px}
 @media(max-height:550px){#summary .begin{height:32px;font-size:13px}}
+#sound[aria-pressed=true] .waves,#sound[aria-pressed=false] .cross{display:none}
+#sound[aria-pressed=true]{color:#bed1e6}
 </style>
 </head><body>
 <header><a id="brand" href="https://nickvuci.com/" aria-label="Nick Vuci homepage" title="Nick Vuci · Home"><svg class="mark" viewBox="-9.89 0 209.79 80" aria-hidden="true"><defs><clipPath id="mkc"><rect x="-29.89" y="0" width="249.79" height="80"/></clipPath><linearGradient id="mkg" gradientUnits="userSpaceOnUse" x1="110" y1="0" x2="118" y2="0"><stop offset="0" style="stop-color:var(--brand-blue)"/><stop offset="1" style="stop-color:var(--gold)"/></linearGradient></defs><polyline clip-path="url(#mkc)" points="-17.74,102.14 0,72.14 38,7.86 76,72.14 114,7.86 152,72.14 190,7.86 207.74,-22.14" fill="none" stroke="url(#mkg)" stroke-width="10" stroke-linejoin="miter" stroke-miterlimit="10"/></svg></a>
-<b>Intro to Xen</b><button id="home" aria-label="Recenter map and clear selection" title="Recenter map"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v5 M12 18v5 M1 12h5 M18 12h5"/></svg></button><button id=mode aria-controls="plan" aria-expanded="false">Lesson map</button><button id=vr hidden>VR</button><button id="xa" type="button" aria-label="Xenharmonic Alliance Discord and Wiki" title="XA Discord and Xenharmonic Wiki" aria-haspopup="dialog" aria-controls="community" aria-expanded="false"><img src="musical-forms/the-xen.jpeg" alt=""><span>Join XA</span></button></header>
+<b>Intro to Xen</b>
+<button id="sound" aria-label="Mute map sounds" aria-pressed="false" title="Mute map sounds">
+<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M16 9q3 3 0 6M19 6q6 6 0 12"/><path class="cross" d="m16 10 5 5m0-5-5 5"/>
+</svg>
+</button>
+<button id="home" aria-label="Recenter map and clear selection" title="Recenter map"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v5 M12 18v5 M1 12h5 M18 12h5"/></svg></button><button id=mode aria-controls="plan" aria-expanded="false">Lesson map</button><button id=vr hidden>VR</button><button id="xa" type="button" aria-label="Xenharmonic Alliance Discord and Wiki" title="XA Discord and Xenharmonic Wiki" aria-haspopup="dialog" aria-controls="community" aria-expanded="false"><img src="musical-forms/the-xen.jpeg" alt=""><span>Join XA</span></button></header>
 <dialog id="community" aria-labelledby="xaTitle">
 <button id="closeXA" aria-label="Close community panel" autofocus>×</button>
 <img src="musical-forms/the-xen.jpeg" alt="The Xen" title="The Xen by Joakim Bang Larsen">
@@ -107,5 +115,6 @@ footer .begin,#summary .begin{display:inline-flex;align-items:center;justify-con
 <button hidden id=lost onclick="document.getElementById('home').click()">Return to map</button>
 <section id="plan" hidden aria-label="Lesson map"><div id="network"><svg id="paths" aria-hidden="true"></svg><div id="topics"></div></div><div id="summary" aria-live="polite"></div></section>
 <div id="fallback" style="position:fixed;inset:40% 0 auto;text-align:center;z-index:5"><a href="classic.html">Open the classic lesson map</a></div>
+<script src="audio/synth.js"></script>
 <script src="musical-forms/map.bundle.js"></script>
 </body></html>
