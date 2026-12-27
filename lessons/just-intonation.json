@@ -7,8 +7,52 @@
       "label": "Title",
       "showLabel": false,
       "heading": "Just Intonation",
-      "body": "Hear how three notes become one chord.",
-      "startButton": "Watch the lesson"
+      "objectives": [
+        "Explain what a 3∶2 frequency ratio means.",
+        "Build a five-note scale in just intonation.",
+        "Write a melody using your scale.",
+        "Tune a chord to the ratio 4∶5∶6."
+      ],
+      "startButton": "Watch video",
+      "intro": {
+        "point": "Ratios",
+        "questions": [
+          {
+            "prompt": "What makes an interval just?",
+            "answers": [
+              "A fixed difference in hertz",
+              "A whole-number ratio of frequencies",
+              "Equal steps in an octave"
+            ],
+            "correct": 1,
+            "why": "The ratio compares how fast the two notes vibrate. The same ratio works at different roots."
+          },
+          {
+            "prompt": "The root is 220 Hz. Where is 2/1?",
+            "answers": [
+              "440 Hz",
+              "330 Hz",
+              "222 Hz"
+            ],
+            "correct": 0,
+            "why": "The upper note makes two cycles for each root cycle. Twice 220 is 440 Hz."
+          },
+          {
+            "prompt": "The upper wave completes three cycles while the root completes two. Which interval is that?",
+            "answers": [
+              "2/1 · octave",
+              "4/3 · fourth",
+              "3/2 · fifth"
+            ],
+            "correct": 2,
+            "why": "Read upper cycles over root cycles. At 220 Hz, the fifth is 330 Hz."
+          }
+        ],
+        "cue": 0,
+        "lab": "Move the root. At 3/2, the upper note makes three cycles for every two below. Compare 2/1.",
+        "ratio": "3/2",
+        "task": "ji-ratio"
+      }
     },
     "animation": {
       "enabled": true,
@@ -45,41 +89,40 @@
           "studio": {
             "view": "scale"
           },
-          "point": "Ratios",
-          "objective": "Read 3/2 as three cycles against two.",
-          "cue": 0,
-          "lab": "Move the root. At 3/2, the upper note makes three cycles for every two below. Compare 2/1.",
-          "ratio": "3/2",
+          "point": "Scale",
+          "cue": 15,
+          "lab": "Add 5/4, 3/2, 9/8 and 7/4 to 1/1. Tap each note to hear your five-note scale.",
+          "ratio": "5/4",
           "questions": [
             {
-              "prompt": "What makes an interval just?",
+              "prompt": "The lab starts with 1/1. How many more distinct ratios below 2/1 make a five-note scale?",
               "answers": [
-                "A fixed difference in hertz",
-                "A whole-number ratio of frequencies",
-                "Equal steps in an octave"
+                "Three",
+                "Four",
+                "Five"
               ],
               "correct": 1,
-              "why": "The ratio compares how fast the two notes vibrate. The same ratio works at different roots."
+              "why": "The root already counts as one of the five degrees."
             },
             {
-              "prompt": "The root is 220 Hz. Where is 2/1?",
+              "prompt": "Which scale includes the third and fifth of 4 : 5 : 6?",
               "answers": [
-                "440 Hz",
-                "330 Hz",
-                "222 Hz"
+                "1/1, 9/8, 5/4, 3/2, 7/4",
+                "1/1, 9/8, 4/3, 3/2, 7/4",
+                "1/1, 9/8, 5/4, 4/3, 7/4"
               ],
               "correct": 0,
-              "why": "The upper note makes two cycles for each root cycle. Twice 220 is 440 Hz."
+              "why": "Look for both 5/4 and 6/4. The latter reduces to 3/2."
             },
             {
-              "prompt": "The upper wave completes three cycles while the root completes two. Which interval is that?",
+              "prompt": "Why does the scale builder leave out 2/1 when counting degrees?",
               "answers": [
-                "2/1 · octave",
-                "4/3 · fourth",
-                "3/2 · fifth"
+                "It is out of tune.",
+                "It is the fifth.",
+                "It repeats 1/1 an octave higher."
               ],
               "correct": 2,
-              "why": "Read upper cycles over root cycles. At 220 Hz, the fifth is 330 Hz."
+              "why": "The scale repeats at 2/1, so the next octave starts there."
             }
           ]
         },
@@ -98,31 +141,30 @@
             "bars": 8,
             "completeOn": "export"
           },
-          "point": "Tuning",
-          "objective": "Hear a sliding pitch settle into a fifth.",
-          "cue": 15,
-          "lab": "Play the drone. Tap +1¢ to move off the fifth, then −1¢ to lock it again. Watch the figure.",
+          "point": "Melody",
+          "cue": 20,
+          "lab": "Play the drone and listen to the fifth. Stop it, then tap the notes in your scale in any order. End on 1/1.",
           "ratio": "3/2",
           "questions": [
             {
-              "prompt": "Which ratio does the video reach first as the upper pitch slides down from 2/1?",
+              "prompt": "Which phrase uses four different pitches?",
               "answers": [
-                "5/4",
-                "4/3",
-                "3/2"
+                "1/1, 5/4, 3/2, 1/1",
+                "1/1, 5/4, 1/1, 5/4",
+                "1/1, 9/8, 5/4, 3/2"
               ],
               "correct": 2,
-              "why": "The descent goes from the octave to the fifth, then the fourth and the major third."
+              "why": "A repeated note lengthens the melody without adding a new pitch."
             },
             {
-              "prompt": "The lab reads +1.0¢ from 3/2. How do you return to the fifth?",
+              "prompt": "Which ending brings the melody into unison with the 1/1 drone?",
               "answers": [
-                "Lower the upper note by 1¢",
-                "Raise the upper note by 1¢",
-                "Turn down the drone"
+                "1/1",
+                "3/2",
+                "2/1"
               ],
               "correct": 0,
-              "why": "The plus sign means sharp. Lower the pitch until the figure holds still."
+              "why": "The drone and the melody finish at the same frequency. At 2/1 they would be an octave apart."
             },
             {
               "prompt": "You hold a melody note at 3/2 over the drone. What repeats?",
@@ -151,7 +193,6 @@
             "completeOn": "save"
           },
           "point": "Chords",
-          "objective": "Build 4 : 5 : 6 and hear what 7 adds.",
           "cue": 41,
           "lab": "Compare the two chords. Listen for 7/4 above the root in the second chord.",
           "ratio": "7/4",

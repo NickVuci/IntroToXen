@@ -1,4 +1,7 @@
 import * as T from 'three';
+import { startArrival, flightMs, lessonStars } from './arrival.js';
+import { exampleFor } from './examples.js';
+import { paint, staves } from './glyphs.js';
 const nodes = [
     {
       id: "pitch",
@@ -200,19 +203,22 @@ const nodes = [
     { from: "harmonies", to: "just-intonation", type: "related" },
     { from: "just-intonation", to: "melodies", type: "related" }
   ];
-const $=s=>document.querySelector(s),V=T.Vector3,R=new T.WebGLRenderer({antialias:true}),cam=new T.PerspectiveCamera(54,1,.01,400),scene=new T.Scene(),world=new T.Group(),ray=new T.Raycaster(),cv=R.domElement
-document.body.append(cv);R.xr.enabled=true;scene.add(world);R.setClearColor(0x030612)
+const $=s=>document.querySelector(s),V=T.Vector3,cam=new T.PerspectiveCamera(54,1,.01,400),scene=new T.Scene(),world=new T.Group(),ray=new T.Raycaster()
+const cv = document.createElement('canvas')
+const context = cv.getContext('webgl2', {antialias:true})
+const R = context && new T.WebGLRenderer({canvas:cv, context})
+scene.add(world)
 let active=-1,yaw=0,pitch=0,z=1,vr=false,moving=false,reduce=matchMedia('(prefers-reduced-motion:reduce)').matches
 function texture(w,h,draw){let c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t}
 let glow=texture(128,128,c=>{let g=c.createRadialGradient(64,64,0,64,64,64);[1,.52,.14,.035,0].forEach((a,i)=>g.addColorStop(i/4,'rgba(255,255,255,'+a+')'));c.fillStyle=g;c.fillRect(0,0,128,128)})
 // Broad, continuous phase curves drawn behind the entire map.
 const wash=new T.ShaderMaterial({
  depthTest:false,depthWrite:false,
- uniforms:{time:{value:0},turn:{value:0}},
+ uniforms:{time:{value:0},turn:{value:0},light:{value:1}},
  vertexShader:`varying vec2 p;
  void main(){p=position.xy;gl_Position=vec4(p,0.999,1.);}`,
  fragmentShader:`varying vec2 p;
- uniform float time,turn;
+ uniform float time,turn,light;
  float fold(float v){
    float w=mix(3.3,13.,smoothstep(-.08,.08,v));
    return exp(-abs(v)*w)*.72+.28*exp(-abs(v)*1.8);
@@ -227,51 +233,73 @@ const wash=new T.ShaderMaterial({
    col+=mix(vec3(.025,.17,.19),vec3(.08,.105,.23),smoothstep(-1.,.8,x))*fold(a)*(.26+.74*edge);
    col+=mix(vec3(.04,.09,.17),vec3(.17,.10,.24),smoothstep(-1.,.8,x))*fold(-b)*(.26+.74*edge);
    col*=1.-.26*smoothstep(.92,1.4,length(p));
-   gl_FragColor=vec4(col,1.);
+   gl_FragColor=vec4(mix(vec3(.012,.024,.071),col,light),1.);
  }`
 })
 const backdrop=new T.Mesh(new T.PlaneGeometry(2,2),wash)
 backdrop.frustumCulled=false;backdrop.renderOrder=-100;scene.add(backdrop)
-let audio,variant=0
-function play(i){
-if(i!=9&&i!=4)return
-audio??=new AudioContext();audio.resume()
-let g=audio.createGain();g.connect(audio.destination)
-let now=audio.currentTime
-let notes=i==9?[1,[1.5,1.25,1.75][variant]]:Array.from({length:[5,7,12][variant]},(_,k)=>2**((k*Math.log2(1.5))%1)).sort((a,b)=>a-b).concat(2)
-notes.forEach((v,k)=>{let o=audio.createOscillator(),amp=audio.createGain(),t=now+(i==4?k*.185:0),len=i==4?.42:2.3;o.frequency.value=220*v;o.connect(amp).connect(g);amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(.095,t+.025);amp.gain.exponentialRampToValueAtTime(.0001,t+len);o.start(t);o.stop(t+len+.1)})}
-function paint(c,i,v){
-let tau=Math.PI*2,s=Math.sin,b=Math.cos,col=colors[i];c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,640,640);c.translate(320,320);c.lineJoin='round';c.lineCap='round'
-function line(f,N=150,w=5,a=1,color=col){c.beginPath();for(let k=0;k<=N;k++)c.lineTo(...f(k/N));c.strokeStyle=color;c.globalAlpha=a;c.lineWidth=w;c.stroke()}
-function dot(x,y,r=10,color='#fff'){c.fillStyle=color;c.globalAlpha=1;c.beginPath();c.arc(x,y,r,0,tau);c.fill()}
-function txt(str,x,y,size=62){c.globalAlpha=1;c.fillStyle='white';c.textAlign='center';c.font='bold '+size+'px Arial';c.fillText(str,x,y)}
-function polar(t,r){return [s(t*tau)*r,-b(t*tau)*r]}
-if(i==4){
-let seq=[2,3,5,7,12],step=Math.log2(1.5)
-seq.slice(0,3+v).forEach((n,j)=>{let r=(j+1)*264/(3+v)
-line(t=>polar(t,r),180,5,.9)
-for(let k=0;k<n;k++){line(t=>polar(k*step,r*(1-t/(j+1))),1,5,1);dot(...polar(k*step,r),9,k>=(seq[j-1]||0)?'white':col)}})
-}else if(i==9||i==0||i==2||i==12||i==7){
-let [p,q]=i==9?[[3,2],[5,4],[7,4]][v]:i==12?[5.15,5]:i==7?[2,1]:i==0?[2,2]:[3,2]
-for(let k=0;k<26;k++)line(t=>[t*574-287,130*s(t*tau*q+k*.072)+k*3-39],200,3,.34)
-line(t=>[t*574-287,130*s(t*tau*q)],220,8)
-if(i!=0)line(t=>[t*574-287,130*s(t*tau*p)],280,8,1,'#fff3ba')
-if(i==9)txt(p+' : '+q,0,257,86)
-}else if([11,16,15,5,1,8,10].includes(i)){
-let n=[11,16].includes(i)?12:i==1?1:5
-for(let k=1;k<=n;k++){let y=(k-(n+1)/2)*490/n*(i==16?-1:1)
-line(t=>[t*500-250,y+Math.min(126,180/n)*s(t*tau*k)],240,7,.95);dot(-260,y,7)}
-}else if([17,13,6,3].includes(i)){
-let n=i==6?7:12;line(t=>polar(t,245),180,5)
-let pt=k=>polar(i==6?[0,2,4,5,7,9,11,12][k%7]/12:k*(i==13?Math.log2(1.5):7/12),245)
-for(let k=0;k<n;k++){dot(...pt(k),14);line(t=>pt(k+t*(i==6?2:1)),1,5,.8)}
-}else if(i==18){
-for(let x=-2;x<=2;x++)for(let y=-2;y<=2;y++){let X=(x+y)*65,Y=(x-y)*65;dot(X,Y,12);if(x<2)line(t=>[X+65*t,Y+65*t],1);if(y<2)line(t=>[X+65*t,Y-65*t],1)}
-}else{
-for(let k=0;k<20;k++)line(t=>[250*s(t*tau*3+k*.09),235*s(t*tau*(i==14?2:4)+k*.12)],300,4,.65)}
+const audio = window.XenAudio;
+const sound = $('#sound');
+let muted = false;
+try { muted = localStorage.getItem('xen.map.muted') === 'true'; } catch {}
+function updateSound() {
+  sound.setAttribute('aria-pressed', String(muted));
+  sound.title = muted ? 'Unmute map sounds' : 'Mute map sounds';
+  if (muted) audio?.stopNotes();
 }
+sound.onclick = () => {
+  muted = !muted;
+  updateSound();
+  if (!muted) unlockSound();
+  try { localStorage.setItem('xen.map.muted', String(muted)); } catch {}
+};
+updateSound();
 
-
+function unlockSound() {
+  if (!muted) audio?.resume().catch(() => {});
+}
+const initialVariant = id => id === 'moments-of-symmetry' ? 1 : 0;
+let variant = 0;
+let playedSelection = false;
+let animation = null;
+function repaint(i, elapsed = null) {
+  const map = items[i].ball.material.map;
+  const id = nodes[i].id;
+  paint(map.image.getContext('2d'), id, colors[i], i === active ? variant : initialVariant(id), elapsed, false);
+  map.needsUpdate = true;
+}
+function stopExample() {
+  audio?.stopNotes();
+  if (animation) repaint(active);
+  animation = null;
+}
+function playExample(onGlyph) {
+  stopExample();
+  unlockSound();
+  const id = nodes[active].id;
+  // Play the visible ratio or scale first. Subsequent glyph taps cycle it.
+  if (playedSelection && onGlyph && (id === 'moments-of-symmetry' || id === 'just-intonation')) {
+    variant = (variant + 1) % 3;
+    repaint(active);
+  }
+  playedSelection = true;
+  const { events, voice, duration } = exampleFor(id, variant);
+  if (!muted) audio?.scheduleEvents({ bpm: 60, events, voice });
+  if (!reduce) animation = { start: performance.now(), duration };
+}
+function animateExample() {
+  if (!animation) return;
+  const elapsed = (performance.now() - animation.start) / 1000;
+  if (reduce || elapsed >= animation.duration) {
+    repaint(active);
+    animation = null;
+  } else {
+    repaint(active, elapsed);
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopExample();
+});
 
 const anchors=[0,4,9,11,14],colors=['#ffbc74','#ffbc74','#ffbc74','#a38cff','#a38cff','#ffbc74','#b69aff','#a38cff','#ffbc74','#42fce8','#a38cff','#ff8aba','#5be3ff','#5be3ff','#65b7ff','#ff8aba','#ff8aba','#65b7ff','#ff8aba','#65b7ff','#65b7ff']
 scene.add(new T.AmbientLight(0xffffff,.14));let sun=new T.DirectionalLight(0xfffaff,3.6);sun.position.set(-5,6,2);scene.add(sun)
@@ -291,23 +319,63 @@ function label(str){
  tag.userData.aspect=w/h;tag.userData.height=h/64
  return tag
 }
+// Keep the staff behind the notes. Measure the pixel footprint on the
+// projected sprite so zooming never reduces a line to a fraction of a pixel.
+function staffSprite({ space, mid }, color) {
+  const material = new T.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: {
+      ink: { value: new T.Color(color) }, opacity: { value: 1 },
+      mid: { value: mid }, spacing: { value: space }
+    },
+    vertexShader: `
+      varying vec2 p;
+      void main() {
+        p = position.xy * vec2(640., -640.);
+        vec4 center = modelViewMatrix[3];
+        center.xy += position.xy * length(modelMatrix[0].xyz);
+        gl_Position = projectionMatrix * center;
+      }`,
+    fragmentShader: `
+      varying vec2 p;
+      uniform vec3 ink;
+      uniform float mid, spacing, opacity;
+      void main() {
+        float y = p.y - mid;
+        float nearest = clamp(round(y / spacing), -2., 2.) * spacing;
+        vec2 pixel = fwidth(p);
+        float halfWidth = max(2.5, .6 * pixel.y);
+        float line = clamp(.5 + (halfWidth - abs(y - nearest)) / pixel.y, 0., 1.);
+        float ends = clamp(.5 + (278. - abs(p.x)) / pixel.x, 0., 1.);
+        gl_FragColor = vec4(ink, .7 * opacity * line * ends);
+        #include <colorspace_fragment>
+      }`
+  });
+  return new T.Sprite(material);
+}
+
 let targets=[],items=nodes.map((n,i)=>{
-let group=new T.Group(),color=colors[i],map=texture(640,640,c=>paint(c,i,i==4?1:0))
+let group=new T.Group(),color=colors[i],map=texture(640,640,c=>paint(c,n.id,color,initialVariant(n.id)))
 let ball=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false})),halo=new T.Sprite(new T.SpriteMaterial({color,map:glow,opacity:.28,depthWrite:false,blending:T.AdditiveBlending})),tag=label(i===19?'RTT':n.title)
+if(n.id==='intervals'||n.id==='just-intonation')halo.visible=false
 ball.scale.setScalar(2.45);ball.renderOrder=tag.renderOrder=1;halo.scale.setScalar(3.6);group.add(ball,halo,tag);world.add(group)
-
-
-
+const staff=staves[n.id] && staffSprite(staves[n.id],color)
+if(staff){
+ staff.scale.copy(ball.scale)
+ group.add(staff)
+}
 ball.userData.i=tag.userData.i=i;targets.push(ball,tag)
-return {group,tag,ball,halo,to:new V(),radius:0}
+return {group,tag,ball,halo,staff,to:new V(),radius:0}
 })
-let edges=links.map(l=>{let a=nodes.findIndex(n=>n.id==l.from),b=nodes.findIndex(n=>n.id==l.to),line=new T.Line(new T.BufferGeometry().setFromPoints([new V(),new V()]),new T.LineBasicMaterial({color:l.type=='related'?0xd891ff:0x83deff,transparent:true,opacity:.17}));line.frustumCulled=false;world.add(line);return {a,b,line}})
+let edges=links.map(l=>{let a=nodes.findIndex(n=>n.id==l.from),b=nodes.findIndex(n=>n.id==l.to),line=new T.Line(new T.BufferGeometry().setFromPoints([new V(),new V()]),new T.LineBasicMaterial({color:l.type=='related'?0xd891ff:0x83deff,transparent:true,depthWrite:false,opacity:.17}));line.frustumCulled=false;world.add(line);return {a,b,line}})
 const plan=$('#plan'),mode=$('#mode'),tiles=$('#topics'),summary=$('#summary'),paths=$('#paths')
 const order=[0,1,2,5,6,3,7,8,10,4,9,17,11,12,13,16,14,15,19,20,18]
 
 function nodesIcon(i){
  const c=document.createElement('canvas');c.width=c.height=150
  c.getContext('2d').drawImage(items[i].ball.material.map.image,0,0,150,150)
+ // The flat icon keeps its baked staff. The 3D view draws it separately.
+ if(items[i].staff)repaint(i)
  return c.toDataURL()
 }
 const buttons=[]
@@ -366,8 +434,49 @@ function arrangePlan(){
  }
 }
 function lessonLink(n){
- return '<a class="begin" href="'+n.lesson+'" target="_blank" rel="noopener" aria-label="Begin lesson — '+n.title+'">Begin lesson</a>'
+ return '<a class="begin" href="'+n.lesson+'" aria-label="Begin lesson — '+n.title+'">Begin lesson</a>'
 }
+// Zoom about the selected concept's actual screen position, even mid-flight.
+let enteringLesson = false;
+document.addEventListener('click', async event => {
+  const link = event.target.closest('a.begin');
+  if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+      event.shiftKey || event.altKey || reduce || !cv.animate) return;
+  event.preventDefault();
+  if (enteringLesson) return;
+  enteringLesson = true;
+  stopExample();
+  const view = plan.hidden ? cv : plan;
+  const point = items[active].projected;
+  const tile = buttons[active].getBoundingClientRect();
+  const x = plan.hidden ? (1 + (point?.x ?? 0)) * innerWidth / 2 : tile.left + tile.width / 2;
+  const y = plan.hidden ? (1 - (point?.y ?? 0)) * innerHeight / 2 : tile.top + tile.height / 2;
+  const duration = flightMs;
+  document.body.inert = true;
+  view.style.transformOrigin = x + 'px ' + y + 'px';
+  const zoom = view.animate([
+    { transform: 'none' },
+    { transform: 'translate(' + (innerWidth / 2 - x) + 'px,' + (innerHeight / 2 - y) + 'px) scale(5)' }
+  ], { duration, easing: 'cubic-bezier(.32,.12,.36,1)', fill: 'forwards' });
+  const clearStars = lessonStars(zoom, x, y);
+  const fade = document.body.animate([
+    { opacity: 1 }, { opacity: 1, offset: .32 }, { opacity: 0 }
+  ], { duration, fill: 'forwards' });
+  // A cached map must still be interactive when the reader goes Back.
+  window.addEventListener('pageshow', function restoreMap(event) {
+    if (!event.persisted) return;
+    window.removeEventListener('pageshow', restoreMap);
+    zoom.cancel();
+    fade.cancel();
+    view.style.transformOrigin = '';
+    document.body.inert = false;
+    enteringLesson = false;
+  });
+  await fade.finished;
+  clearStars();
+  location.assign(link.href);
+});
+
 function selectLesson(i){
  if(i!==active)go(i)
  buttons.forEach((btn,k)=>{
@@ -379,10 +488,13 @@ function selectLesson(i){
 
 }
 function showPlan(open){
+ if(arrival){endArrival();distance=framing()}
+ if(!R && !open)return selectLesson(-1)
  keys.clear();touches.clear();pair=start=null;cancel()
  mode.textContent=open?'3D map':'Lesson map'
  mode.setAttribute('aria-expanded',String(open))
- if(!open){
+ if(open)stopExample()
+ else{
   // Finish the camera and node transition before uncovering the canvas.
   if(roaming||(!flight&&active>=0&&eye.distanceTo(pivot)<.001))go(active)
   if(flight)flight.time=flight.duration
@@ -395,7 +507,6 @@ function showPlan(open){
 new ResizeObserver(arrangePlan).observe($('#network'))
 mode.onclick=()=>showPlan(plan.hidden)
 $('#home').onclick=()=>{keys.clear();go(-1);if(!plan.hidden)selectLesson(-1)}
-function refresh(){for(let i of [4,9]){let map=items[i].ball.material.map;paint(map.image.getContext('2d'),i,i==active?variant:i==4?1:0);map.needsUpdate=true}}
 const clamp=T.MathUtils.clamp, velocity=new V(),stick=new V(),keys=new Set(),eye=new V()
 let start=null,vx=0,vy=0,az=0,el=0,clock=0,flight=null,wheel=0
 const rig=new T.Group();scene.add(rig);rig.add(cam)
@@ -423,14 +534,23 @@ function fly(i,a,b,zoom=1){
  zoomFactor=zoom
 }
 function go(i){
- if(i!==active){variant=i===4?1:0;active=i;refresh()}
+ endArrival()
+ if(!R){active=i;return}
+ stopExample()
+ if(i!==active){
+  playedSelection=false
+  const previous=active
+  active=i
+  if(previous>=0 && variant!==initialVariant(nodes[previous].id))repaint(previous)
+  variant=i<0?0:initialVariant(nodes[i].id)
+ }
  pan.setScalar(0)
  basis.set(el,az,0,'YXZ')
  layout()
  fly(i,i<0?0:az,i<0?0:el)
 }
 const xa=$('#xa'),community=$('#community')
-xa.onclick=()=>{keys.clear();xa.setAttribute('aria-expanded','true');community.showModal()}
+xa.onclick=()=>{stopExample();keys.clear();xa.setAttribute('aria-expanded','true');community.showModal()}
 $('#closeXA').onclick=()=>community.close()
 community.addEventListener('click',e=>{
  const r=community.getBoundingClientRect()
@@ -442,7 +562,7 @@ window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return
  if(e.code==='Escape')return plan.hidden?$('#home').click():showPlan(false);if(!plan.hidden)return
  if(!/^(Key[WASDQE]|Arrow(Left|Right|Up|Down))$/.test(e.code))return
- e.preventDefault();if(flight)cancel();if(!["KeyW","KeyS"].includes(e.code))resumeOrbit();keys.add(e.code)
+ e.preventDefault();endArrival();if(flight)cancel();if(!["KeyW","KeyS"].includes(e.code))resumeOrbit();keys.add(e.code)
 })
 window.addEventListener('keyup',e=>keys.delete(e.code))
 window.addEventListener('blur',()=>{keys.clear();stick.setScalar(0);touches.clear();pair=start=null;cancel()})
@@ -499,6 +619,7 @@ function web(dt){
 let roaming=false
 const destination=new V()
 function takeControl(){
+ endArrival()
  if(roaming)return
  roaming=true
  destination.copy(eye)
@@ -546,7 +667,7 @@ function resumeOrbit(){
  flight.duration=clamp(.24+Math.abs(flight.turn)*.23+Math.abs(flight.tilt)*.16,.3,1.12)
 }
 
-function step(dt){
+function step(dt,opening){
  let departure=null,blend=0,approach=null
  const target=active<0?origin:items[active].to
  const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
@@ -567,7 +688,10 @@ function step(dt){
  az=yaw=f.a+f.turn*u;el=pitch=f.b+f.tilt*u
  web(dt);distance=T.MathUtils.lerp(f.radius,framing()*zoomFactor,u)
  items.forEach((o,i)=>o.group.position.lerpVectors(f.positions[i],o.live,u))
- if(t>=1){flight=null;if(start){start.a=az;start.b=el}}
+ if(t>=1){
+  flight=null
+  if(start){start.a=az;start.b=el}
+ }
  }else{
  pivot.copy(target)
  if(!start){
@@ -584,7 +708,8 @@ function step(dt){
  else if(vr)zoomFactor=clamp(zoomFactor*Math.exp(velocity.z*dt*.85),active<0?.15:.41,Math.max(1,retreatLimit/framing()))
  wheel=0
  web(dt);const frame=framing();items.forEach(o=>o.group.position.copy(o.live))
- distance+=(Math.min(frame*zoomFactor,retreatLimit)-distance)*(reduce?1:1-Math.exp(-dt/(pair?.035:.105)))
+ if(opening)distance=opening.distance
+ else distance+=(Math.min(frame*zoomFactor,retreatLimit)-distance)*(reduce?1:1-Math.exp(-dt/(pair?.035:.105)))
  }
  if(roaming){
  if(approach)eye.lerpVectors(approach,destination,blend)
@@ -648,12 +773,12 @@ items.forEach((o,i)=>{
 
 })
 document.body.classList.toggle('overview',active<0);let n=nodes[active]
-$('footer').innerHTML=n?lessonLink(n):'<small>Drag to orbit · Pinch to fly · Tap to focus</small>'
+$('footer').innerHTML=n?lessonLink(n):'<small>Drag to orbit · Pinch to fly · Tap to focus · Tap again to play</small>'
 }
 // Raycaster already returns intersections nearest first. Ignore transparent
 // sprite margins so an empty part of a wave cannot block a label behind it.
 function hit(){
- const hits=ray.intersectObjects(targets,false).filter(h=>h.object.visible&&h.object.material.opacity>.23)
+ const hits=ray.intersectObjects(targets,false).filter(h=>h.object.visible&&(arrival||h.object.material.opacity>.23))
  const chosen=hits.find(({object,uv})=>{
   const image=object.material.map.image
   const x=Math.floor(uv.x*image.width),y=Math.floor((1-uv.y)*image.height)
@@ -663,11 +788,8 @@ function hit(){
  })||hits[0]
  if(chosen){
   const i=chosen.object.userData.i
-  const musical=i===4||i===9
-  if(musical&&active===i){
-   if(chosen.object===items[i].ball){variant=(variant+1)%3;refresh()}
-  }else go(i)
-  if(musical)play(i)
+  if(i!==active||roaming)go(i)
+  else if(!flight)playExample(chosen.object===items[i].ball)
  }
  else if(active>=0)go(-1)
 }
@@ -716,6 +838,7 @@ cv.onpointermove=e=>{
  if(!start)return
  const dx=e.clientX-start.x,dy=e.clientY-start.y
  if((!moving||start.afterPinch)&&Math.hypot(dx,dy)<(start.afterPinch?15:6))return
+ endArrival()
  moving=true
  const dt=Math.max(.004,(e.timeStamp-start.t)/1000),mix=1-Math.exp(-dt/.045)
  if(e.shiftKey){takeControl();travel(destination.clone(),dx,dy,0)}
@@ -752,17 +875,42 @@ cv.onwheel=e=>{
 }
 const preference=matchMedia('(prefers-reduced-motion:reduce)')
 preference.onchange=e=>{reduce=e.matches;vx=vy=0}
-onresize=layout
-if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>$('#vr').hidden=!ok).catch(()=>{})
-$('#vr').onclick=async()=>{let s=await navigator.xr.requestSession('immersive-vr');R.xr.setReferenceSpaceType('local');await R.xr.setSession(s);vr=true;cancel();cam.rotation.set(0,0,0);go(-1);s.addEventListener('end',()=>{vr=false;cam.position.setScalar(0);go(-1)})}
-for(let i=0;i<2;i++){let c=R.xr.getController(i);rig.add(c);c.add(new T.Line(new T.BufferGeometry().setFromPoints([new V(),new V(0,0,-6)]),new T.LineBasicMaterial({color:0x81fff4})));c.addEventListener('select',()=>{ray.setFromXRController(c);hit()});c.addEventListener('squeeze',()=>go(-1))}
-layout();distance=framing();eye.set(0,0,distance)
-items.forEach(o=>o.tag.material.opacity=0);let last=0;
-R.setAnimationLoop(t=>drawMap(t,false))
+let last=0,arrival=null
+function endArrival(){
+  arrival?.dispose()
+  arrival=null
+}
+if (!R) {
+  // The lesson map only needs a 2D canvas. Keep it usable without WebGL.
+  mode.remove()
+  sound.remove()
+  showPlan(true)
+} else {
+  document.body.append(cv)
+  R.xr.enabled=true
+  R.setClearColor(0x030612)
+  onresize=layout
+  if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>$('#vr').hidden=!ok).catch(()=>{})
+  $('#vr').onclick=async()=>{let s=await navigator.xr.requestSession('immersive-vr');R.xr.setReferenceSpaceType('local');await R.xr.setSession(s);vr=true;cancel();cam.rotation.set(0,0,0);go(-1);s.addEventListener('end',()=>{vr=false;cam.position.setScalar(0);go(-1)})}
+  for(let i=0;i<2;i++){let c=R.xr.getController(i);rig.add(c);c.add(new T.Line(new T.BufferGeometry().setFromPoints([new V(),new V(0,0,-6)]),new T.LineBasicMaterial({color:0x81fff4})));c.addEventListener('select',()=>{ray.setFromXRController(c);hit()});c.addEventListener('squeeze',()=>go(-1))}
+  layout();distance=framing();eye.set(0,0,distance)
+  if(!reduce && performance.getEntriesByType('navigation')[0]?.type!=='back_forward'){
+    arrival=startArrival(scene)
+  }
+  R.setAnimationLoop(t=>drawMap(t,false))
+}
 function drawMap(t,instant){
-if((!plan.hidden&&!instant)||community.open)return
-step(Math.min(.1,Math.max(0,t-last)*.001));let f=instant||reduce||vr?1:1-Math.exp(-Math.min(150,t-last)/150);last=t
+if(enteringLesson||(!plan.hidden&&!instant)||community.open)return
+const dt=last?clamp((t-last)*.001,0,.1):0
+if(reduce||vr||instant)endArrival()
+const opening=arrival?.update(dt,framing(),cam.aspect)
+if(opening?.done)endArrival()
+const reveal=opening?.reveal??1
+wash.uniforms.light.value=reveal
+step(dt,opening)
+let f=instant||reduce||vr?1:1-Math.exp(-Math.min(150,t-last)/150);last=t
 
+animateExample()
 rig.updateMatrixWorld(true)
 
 const forward=cam.getWorldDirection(new V()),up=new V(0,1,0).applyQuaternion(cam.quaternion)
@@ -772,8 +920,10 @@ items.forEach((o,i)=>{
  const rel=o.group.position.clone().sub(eye),depth=rel.dot(forward)
  let fade=T.MathUtils.smoothstep(depth,.65*o.radius/Math.min(1,cam.aspect),2.6*o.radius/Math.min(1,cam.aspect))
  const unit=Math.max(.01,depth)*1.019/(vr?880:innerHeight)
- o.ball.material.opacity=fade*(active>=0&&!o.linked&&i!==active?.83:1)
- o.halo.material.opacity+=f*(fade*o.light*.42-o.halo.material.opacity)
+ o.ball.material.opacity=reveal*fade*(active>=0&&!o.linked&&i!==active?.83:1)
+ if(o.staff)o.staff.material.uniforms.opacity.value=o.ball.material.opacity
+ if(opening)o.halo.material.opacity=reveal*fade*o.light*.42
+ else o.halo.material.opacity+=f*(fade*o.light*.42-o.halo.material.opacity)
  o.group.scale.setScalar(T.MathUtils.lerp(o.group.scale.x,o.radius,f))
  const tag=o.tag
  if(!o.localFont)o.localFont=o.fontScale
@@ -781,8 +931,10 @@ items.forEach((o,i)=>{
  const height=tag.userData.height*o.localFont/o.group.scale.x
  tag.scale.set(height*tag.userData.aspect,height,1)
  tag.center.set(.5,1+1.12/height)
- tag.material.opacity=o.ball.material.opacity
+ tag.material.opacity=o.ball.material.opacity*(opening?.labels??1)
  const projected=o.group.position.clone().project(cam)
+ o.projected=projected
+ o.screenRadius=depth>0?o.group.scale.x/unit:0
  if(depth>0&&fade>.001){
   const r=o.group.scale.x/unit,halfW=Math.max(1.225,tag.scale.x/2)*r
   const halfH=(2.345+height)*r/2
@@ -794,8 +946,29 @@ items.forEach((o,i)=>{
 
 $('#lost').hidden=vr||inView>0||!!flight
 if(!$('#lost').hidden){$('#lost').textContent=active<0?'Return to map':'Return to '+nodes[active].title;$('#lost').onclick=()=>go(active)}
-edges.forEach(({a,b,line})=>{line.material.opacity+=f*((a===active||b===active?.66+.09*Math.sin(phase*1.4+a+b):.22+.05*Math.sin(phase*1.1+a+b))-line.material.opacity);{let p=line.geometry.attributes.position;p.setXYZ(0,...items[a].group.position.toArray());p.setXYZ(1,...items[b].group.position.toArray());p.needsUpdate=true}})
+edges.forEach(({a,b,line})=>{
+ const linked=a===active||b===active
+ const opacity=linked ? .66+.09*Math.sin(phase*1.4+a+b)
+   : (active<0 ? .22 : .11)+.05*Math.sin(phase*1.1+a+b)
+ if(opening)line.material.opacity=opacity*reveal
+ else line.material.opacity+=f*(opacity-line.material.opacity)
+ // Inset each end in screen space so links stop at the glyph instead of
+ // running through the waves and noteheads as the camera moves.
+ const A=items[a],B=items[b],positions=line.geometry.attributes.position
+ const dx=Math.abs(A.projected.x-B.projected.x)*innerWidth/2
+ const dy=Math.abs(A.projected.y-B.projected.y)*innerHeight/2
+ const length=Math.hypot(dx,dy)
+ function endpoint(index,from,to){
+  if(vr||!from.screenRadius||!to.screenRadius)return from.group.position
+  // Only the two wave rows block links. Leave the space around the ratio clear.
+  const span=nodes[index].id==='just-intonation'
+    ? Math.max(dx/1.1,dy/(to.projected.y > from.projected.y ? .89 : .35)) : length
+  const inset=Math.min(.5,from.screenRadius/Math.max(1,span))
+  return from.projected.clone().lerp(to.projected,inset).unproject(cam)
+ }
+ positions.setXYZ(0,...endpoint(a,A,B).toArray())
+ positions.setXYZ(1,...endpoint(b,B,A).toArray())
+ positions.needsUpdate=true
+})
 R.render(scene,cam)
 }
-
-document.getElementById('fallback')?.remove()

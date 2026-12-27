@@ -37,10 +37,12 @@ test('each JI objective has a video cue, lab ratio, task and three answerable qu
   const {sections} = JSON.parse(await readFile(new URL('../lessons/just-intonation.json', import.meta.url)));
   const items = sections.exercises.items;
   assert.deepEqual(items.map(item => item.task), ['ji-scale','ji-melody','ji-chord']);
-  for (const [i, item] of items.entries()) {
-    assert.ok(item.point && item.objective && item.lab && item.studio.view);
+  assert.equal(sections.title.objectives.length, items.length + 1);
+  const points = [sections.title.intro, ...items];
+  for (const [i, item] of points.entries()) {
+    assert.ok(item.point && sections.title.objectives[i] && item.lab && (!i || item.studio.view));
     assert.match(item.ratio, /^\d+\/\d+$/);
-    assert.ok(item.cue > (items[i - 1]?.cue ?? -1) && item.cue * 1000 < sections.animation.durationMs);
+    assert.ok(item.cue > (points[i - 1]?.cue ?? -1) && item.cue * 1000 < sections.animation.durationMs);
     assert.equal(item.questions.length, 3);
     for (const q of item.questions) {
       assert.ok(q.prompt && q.why && q.answers[q.correct]);

@@ -34,7 +34,7 @@ Grouped by master plan phase.
 
 ### Phase 4: Classroom
 
-- [ ] Move the map's nodes and links out of `map.js` into `curriculum.json`.
+- [ ] Move the map's nodes and links out of `musical-forms/map.js` into `curriculum.json`.
 - [ ] Five-stage lesson format (video, lab, composition, confirmation, completion slide); old lesson files must keep loading.
 - [ ] Generalize the JI lab's one-off handoff into `shared/lab-bridge.js` (`ready`, `progress`, `complete`).
 - [ ] Replace placeholders with real labs, tasks and videos. 19 of 21 lessons still use `animations/placeholder.html` or `applets/placeholder.html` (harmonic series has its own video and lab; subharmonic series its own lab). Order: JI branch, equal tunings, generated scales and MOS, temperament.
