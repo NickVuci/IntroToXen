@@ -5,11 +5,10 @@ import * as T from 'three';
 export const flightMs = 1650;
 
 function sample(t) {
-  const { smoothstep } = T.MathUtils;
   return {
     distance: 1 + (1 - t) ** 3,
     tail: .046 * (1 - t) ** 2,
-    opacity: .78 * smoothstep(t, 0, .1) * (1 - smoothstep(t, .36, .92))
+    fadeIn: T.MathUtils.smoothstep(t, 0, .1)
   };
 }
 
@@ -57,7 +56,7 @@ export function startArrival(scene) {
         positions.setZ(i, positions.getZ(i - 1) - flight.tail);
       }
       positions.needsUpdate = true;
-      stars.material.opacity = flight.opacity;
+      stars.material.opacity = .78 * flight.fadeIn * (1 - smoothstep(t, .36, .92));
       return {
         distance: span * flight.distance,
         reveal: smoothstep(t, 0, .34),
@@ -81,35 +80,55 @@ export function lessonStars(zoom, x, y) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return () => {};
   const dpr = Math.min(devicePixelRatio, 2);
-  canvas.width = innerWidth * dpr;
-  canvas.height = innerHeight * dpr;
+  const width = innerWidth, height = innerHeight;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  ctx.scale(dpr, dpr);
   const field = starField();
+  const white = new T.Color(0xffffff);
+  for (const star of field) {
+    star.color = star.tint.lerp(white, .32).getStyle();
+  }
   const focal = .5 / Math.tan(27 * Math.PI / 180); // 54° map camera
+  // Keep more stars in view as the enlarged glyph fills the screen.
+  const scale = focal * .7;
   document.body.append(canvas);
   let frame;
   function draw() {
     const t = Math.min(1, zoom.currentTime / flightMs);
-    const { distance, tail, opacity } = sample(t);
+    const { distance, tail, fadeIn } = sample(t);
     const pan = zoom.effect.getComputedTiming().progress ?? 0;
-    const cx = T.MathUtils.lerp(x, innerWidth / 2, pan);
-    const cy = T.MathUtils.lerp(y, innerHeight / 2, pan);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.globalAlpha = opacity;
+    const cx = T.MathUtils.lerp(x, width / 2, pan);
+    const cy = T.MathUtils.lerp(y, height / 2, pan);
+    ctx.clearRect(0, 0, width, height);
+    // The whole page already fades to black during the zoom.
+    ctx.globalAlpha = fadeIn;
     for (const star of field) {
       const depth = distance - star.z;
       if (depth <= .001) continue;
-      const dx = star.x * innerWidth * focal, dy = -star.y * innerHeight * focal;
-      const x0 = (cx + dx / (depth + tail)) * dpr, y0 = (cy + dy / (depth + tail)) * dpr;
-      if (x0 < 0 || x0 > canvas.width || y0 < 0 || y0 > canvas.height) continue;
-      const x1 = (cx + dx / depth) * dpr, y1 = (cy + dy / depth) * dpr;
+      const dx = star.x * width * scale, dy = -star.y * height * scale;
+      const back = depth + tail * 2.6;
+      const x0 = cx + dx / back, y0 = cy + dy / back;
+      if (x0 < 0 || x0 > width || y0 < 0 || y0 > height) continue;
+      const x1 = cx + dx / depth, y1 = cy + dy / depth;
+      const radius = T.MathUtils.clamp(1.6 / depth, 1, 2.1);
       const trail = ctx.createLinearGradient(x0, y0, x1, y1);
-      trail.addColorStop(0, 'transparent');
-      trail.addColorStop(1, star.tint.getStyle());
+      trail.addColorStop(0, 'rgba(175,216,255,0)');
+      trail.addColorStop(1, star.color);
       ctx.strokeStyle = trail;
+      ctx.lineWidth = radius;
       ctx.beginPath();
       ctx.moveTo(x0, y0);
       ctx.lineTo(x1, y1);
       ctx.stroke();
+
+      const glow = ctx.createRadialGradient(x1, y1, 0, x1, y1, radius * 4);
+      glow.addColorStop(0, 'white');
+      glow.addColorStop(.2, star.color);
+      glow.addColorStop(.3, 'rgba(175,216,255,.32)');
+      glow.addColorStop(1, 'rgba(175,216,255,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(x1 - radius * 4, y1 - radius * 4, radius * 8, radius * 8);
     }
     frame = requestAnimationFrame(draw);
   }
