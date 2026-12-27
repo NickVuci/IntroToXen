@@ -202,8 +202,11 @@ const nodes = [
     { from: "harmonies", to: "just-intonation", type: "related" },
     { from: "just-intonation", to: "melodies", type: "related" }
   ];
-const $=s=>document.querySelector(s),V=T.Vector3,R=new T.WebGLRenderer({antialias:true}),cam=new T.PerspectiveCamera(54,1,.01,400),scene=new T.Scene(),world=new T.Group(),ray=new T.Raycaster(),cv=R.domElement
-document.body.append(cv);R.xr.enabled=true;scene.add(world);R.setClearColor(0x030612)
+const $=s=>document.querySelector(s),V=T.Vector3,cam=new T.PerspectiveCamera(54,1,.01,400),scene=new T.Scene(),world=new T.Group(),ray=new T.Raycaster()
+const cv = document.createElement('canvas')
+const context = cv.getContext('webgl2', {antialias:true})
+const R = context && new T.WebGLRenderer({canvas:cv, context})
+scene.add(world)
 let active=-1,yaw=0,pitch=0,z=1,vr=false,moving=false,reduce=matchMedia('(prefers-reduced-motion:reduce)').matches
 function texture(w,h,draw){let c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t}
 let glow=texture(128,128,c=>{let g=c.createRadialGradient(64,64,0,64,64,64);[1,.52,.14,.035,0].forEach((a,i)=>g.addColorStop(i/4,'rgba(255,255,255,'+a+')'));c.fillStyle=g;c.fillRect(0,0,128,128)})
@@ -482,6 +485,7 @@ function selectLesson(i){
 
 }
 function showPlan(open){
+ if(!R && !open)return selectLesson(-1)
  keys.clear();touches.clear();pair=start=null;cancel()
  mode.textContent=open?'3D map':'Lesson map'
  mode.setAttribute('aria-expanded',String(open))
@@ -526,6 +530,7 @@ function fly(i,a,b,zoom=1){
  zoomFactor=zoom
 }
 function go(i){
+ if(!R){active=i;return}
  stopExample()
  if(i!==active){
   playedSelection=false
@@ -862,13 +867,24 @@ cv.onwheel=e=>{
 }
 const preference=matchMedia('(prefers-reduced-motion:reduce)')
 preference.onchange=e=>{reduce=e.matches;vx=vy=0}
-onresize=layout
-if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>$('#vr').hidden=!ok).catch(()=>{})
-$('#vr').onclick=async()=>{let s=await navigator.xr.requestSession('immersive-vr');R.xr.setReferenceSpaceType('local');await R.xr.setSession(s);vr=true;cancel();cam.rotation.set(0,0,0);go(-1);s.addEventListener('end',()=>{vr=false;cam.position.setScalar(0);go(-1)})}
-for(let i=0;i<2;i++){let c=R.xr.getController(i);rig.add(c);c.add(new T.Line(new T.BufferGeometry().setFromPoints([new V(),new V(0,0,-6)]),new T.LineBasicMaterial({color:0x81fff4})));c.addEventListener('select',()=>{ray.setFromXRController(c);hit()});c.addEventListener('squeeze',()=>go(-1))}
-layout();distance=framing();eye.set(0,0,distance)
-items.forEach(o=>o.tag.material.opacity=0);let last=0;
-R.setAnimationLoop(t=>drawMap(t,false))
+let last=0
+if (!R) {
+  // The lesson map only needs a 2D canvas. Keep it usable without WebGL.
+  mode.remove()
+  sound.remove()
+  showPlan(true)
+} else {
+  document.body.append(cv)
+  R.xr.enabled=true
+  R.setClearColor(0x030612)
+  onresize=layout
+  if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>$('#vr').hidden=!ok).catch(()=>{})
+  $('#vr').onclick=async()=>{let s=await navigator.xr.requestSession('immersive-vr');R.xr.setReferenceSpaceType('local');await R.xr.setSession(s);vr=true;cancel();cam.rotation.set(0,0,0);go(-1);s.addEventListener('end',()=>{vr=false;cam.position.setScalar(0);go(-1)})}
+  for(let i=0;i<2;i++){let c=R.xr.getController(i);rig.add(c);c.add(new T.Line(new T.BufferGeometry().setFromPoints([new V(),new V(0,0,-6)]),new T.LineBasicMaterial({color:0x81fff4})));c.addEventListener('select',()=>{ray.setFromXRController(c);hit()});c.addEventListener('squeeze',()=>go(-1))}
+  layout();distance=framing();eye.set(0,0,distance)
+  items.forEach(o=>o.tag.material.opacity=0)
+  R.setAnimationLoop(t=>drawMap(t,false))
+}
 function drawMap(t,instant){
 if(enteringLesson||(!plan.hidden&&!instant)||community.open)return
 step(Math.min(.1,Math.max(0,t-last)*.001));let f=instant||reduce||vr?1:1-Math.exp(-Math.min(150,t-last)/150);last=t
@@ -931,5 +947,3 @@ edges.forEach(({a,b,line})=>{
 })
 R.render(scene,cam)
 }
-
-document.getElementById('fallback')?.remove()
