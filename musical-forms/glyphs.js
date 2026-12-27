@@ -156,21 +156,22 @@ export function paint(c, id, color, variant, elapsed = null, drawStaff = true) {
       break;
     }
     case 'otonal-utonal':
-      // Mirror the two series around one shared fundamental. Highlight
+      // Otonal rises above the shared fundamental, utonal falls below. Highlight
       // partials 4, 5 and 6 first as multiples, then as divisors.
       partial(1, 0, 18, 0, 'white');
       for (let k = 2; k <= 6; k++) {
         const y = (k - 1) * 49;
-        partial(k, y, 16, k >= 4 ? beat(0) : 0);
-        partial(k, -y, 16, k >= 4 ? beat(1) : 0, '#8dbdf0', -1);
+        partial(k, -y, 16, k >= 4 ? beat(0) : 0);
+        partial(k, y, 16, k >= 4 ? beat(1) : 0, '#8dbdf0', -1);
       }
       break;
     case 'harmonic-series':
     case 'subharmonic-series':
     case 'harmonies': {
       const n = id === 'harmonies' ? 5 : 12;
+      const direction = id === 'harmonic-series' ? -1 : 1; // Canvas y increases downward.
       for (let k = 1; k <= n; k++) {
-        const y = (k - (n + 1) / 2) * 490 / n * (id === 'subharmonic-series' ? -1 : 1);
+        const y = (k - (n + 1) / 2) * 490 / n * direction;
         const light = n === 5 ? beat(k % 2) : beat(k - 1);
         partial(k, y, 180 / n, light);
       }
