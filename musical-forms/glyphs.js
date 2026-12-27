@@ -117,6 +117,7 @@ export function paint(c, id, color, variant, elapsed = null, drawStaff = true) {
       // One shared repeat, as in the video's interval scene. Crests meet
       // at the outer guides. Each interior box spans one voice's cycle.
       const [p, q] = score.ratio.split('/').map(Number);
+      const glow = playing ? Math.max(0, Math.min(1, elapsed / .045, (score.duration - elapsed) / .12)) : 0;
       // Draw the shared horizontal edge once so it has the same weight.
       const top = -224, row = 154;
       for (const x of [-280, 280]) segment(x, top, x, top + 2 * row, 5, .75);
@@ -127,9 +128,17 @@ export function paint(c, id, color, variant, elapsed = null, drawStaff = true) {
           segment(x, start, x, start + row, 4, .58);
         }
         const wave = t => [560 * t - 280, start + row / 2 - 54 * Math.cos(t * tau * cycles)];
-        line(wave, 280, 7, 1, 'white');
-        if (playing) dot(...wave(progress), 14 * pulse, color);
+        c.save();
+        if (glow) {
+          c.shadowColor = color;
+          c.shadowBlur = 22 * glow;
+          line(wave, 280, 16, .7 * glow);
+          c.shadowBlur = 9 * glow;
+        }
+        line(wave, 280, 7 + 2 * glow, 1, 'white');
+        c.restore();
       }
+      c.globalAlpha = 1;
       c.fillStyle = '#86d6c2';
       c.font = 'bold 92px Arial';
       c.textAlign = 'center';

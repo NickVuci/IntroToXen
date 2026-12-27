@@ -357,7 +357,7 @@ function staffSprite({ space, mid }, color) {
 let targets=[],items=nodes.map((n,i)=>{
 let group=new T.Group(),color=colors[i],map=texture(640,640,c=>paint(c,n.id,color,initialVariant(n.id)))
 let ball=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false})),halo=new T.Sprite(new T.SpriteMaterial({color,map:glow,opacity:.28,depthWrite:false,blending:T.AdditiveBlending})),tag=label(i===19?'RTT':n.title)
-if(n.id==='intervals')halo.visible=false
+if(n.id==='intervals'||n.id==='just-intonation')halo.visible=false
 ball.scale.setScalar(2.45);ball.renderOrder=tag.renderOrder=1;halo.scale.setScalar(3.6);group.add(ball,halo,tag);world.add(group)
 const staff=staves[n.id] && staffSprite(staves[n.id],color)
 if(staff){
@@ -951,14 +951,16 @@ edges.forEach(({a,b,line})=>{
  if(opening)line.material.opacity=opacity*reveal
  else line.material.opacity+=f*(opacity-line.material.opacity)
  // Inset each end in screen space so links stop at the glyph instead of
- // running through the waves, noteheads and ratio as the camera moves.
+ // running through the waves and noteheads as the camera moves.
  const A=items[a],B=items[b],positions=line.geometry.attributes.position
  const dx=Math.abs(A.projected.x-B.projected.x)*innerWidth/2
  const dy=Math.abs(A.projected.y-B.projected.y)*innerHeight/2
  const length=Math.hypot(dx,dy)
  function endpoint(index,from,to){
   if(vr||!from.screenRadius||!to.screenRadius)return from.group.position
-  const span=nodes[index].id==='just-intonation'?Math.max(dx/1.1,dy/.94):length
+  // Only the two wave rows block links. Leave the space around the ratio clear.
+  const span=nodes[index].id==='just-intonation'
+    ? Math.max(dx/1.1,dy/(to.projected.y > from.projected.y ? .89 : .35)) : length
   const inset=Math.min(.5,from.screenRadius/Math.max(1,span))
   return from.projected.clone().lerp(to.projected,inset).unproject(cam)
  }
