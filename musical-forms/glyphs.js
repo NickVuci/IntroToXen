@@ -4,9 +4,14 @@ const tau = Math.PI * 2;
 const fifth = Math.log2(1.5); // one turn is an octave
 const polar = (turn, r) => [Math.sin(turn * tau) * r, -Math.cos(turn * tau) * r];
 
+export const staves = {
+  chords: { space: 72, mid: 64 },
+  melodies: { space: 56, mid: 78 }
+};
+
 // Draw directly into the map's 640px sprite. The 2D map uses a copy of the
 // resting frame, so only the centered sprite needs updating during playback.
-export function paint(c, id, color, variant, elapsed = null) {
+export function paint(c, id, color, variant, elapsed = null, drawStaff = true) {
   const score = exampleFor(id, variant);
   const playing = elapsed !== null;
   const progress = playing ? elapsed / score.duration : 0;
@@ -48,25 +53,23 @@ export function paint(c, id, color, variant, elapsed = null) {
     c.ellipse(x, y, .67 * size, .45 * size, -.44, 0, tau);
     c.fill();
   }
-  function staff(space, y) {
-    for (let k = -2; k <= 2; k++) segment(-278, y + k * space, 278, y + k * space, 4, .65);
+  if (drawStaff && staves[id]) {
+    const { space, mid } = staves[id];
+    for (let k = -2; k <= 2; k++) segment(-278, mid + k * space, 278, mid + k * space, 5, .7);
   }
   function partial(k, y, height, light, ink = color, sign = 1) {
     line(t => [t * 500 - 250, y + sign * (height + light * 6) * Math.sin(t * tau * k)],
       240, 7 + light * 3, .95, light > .4 ? 'white' : ink);
-    dot(-260, y, 7 + 5 * light);
   }
 
   switch (id) {
     case 'pitch':
       // The original single wave from Notes.
       line(t => [t * 500 - 250, 126 * Math.sin((t - progress) * tau)], 240, 7, .95);
-      dot(-260, -126 * Math.sin(progress * tau), 7);
       break;
     case 'notes': {
       // A single eighth note, with a tapered flag.
       const y = 160 - 38 * beat(0);
-      notehead(-53, y, 134, beat(0));
       segment(26, y - 22, 26, y - 373, 14);
       c.beginPath();
       c.moveTo(19, y - 373);
@@ -74,19 +77,19 @@ export function paint(c, id, color, variant, elapsed = null) {
       c.bezierCurveTo(215, y - 278, 51, y - 283, 33, y - 373);
       c.fillStyle = color;
       c.fill();
+      notehead(-53, y, 134, beat(0));
       break;
     }
     case 'chords': {
       // F, A and C on consecutive spaces, sharing a stem.
-      staff(72, 64);
+      const { space, mid } = staves[id];
       segment(45, 162, 45, -224, 9);
-      for (const y of [172, 100, 28]) notehead(0, y, 72, beat(0));
+      for (const step of [1.5, .5, -.5]) notehead(0, mid + step * space, space, beat(0));
       break;
     }
     case 'melodies': {
       // Two beamed pairs and a quarter note. The onset order is left to right.
-      const space = 56, mid = 78;
-      staff(space, mid);
+      const { space, mid } = staves[id];
       const heights = [1, 0, .5, -.5, .5];
       heights.forEach((step, k) => {
         const x = -228 + 110 * k, y = mid + step * space;
@@ -114,24 +117,23 @@ export function paint(c, id, color, variant, elapsed = null) {
       // One shared repeat, as in the video's interval scene. Crests meet
       // at the outer guides. Each interior box spans one voice's cycle.
       const [p, q] = score.ratio.split('/').map(Number);
-      for (const x of [-280, 280]) {
-        segment(x, -239, x, 239, 5, .75);
-        dot(x, -239, 9, color);
-      }
-      for (const [cycles, y] of [[p, -147], [q, 147]]) {
-        for (const edge of [y - 77, y + 77]) segment(-280, edge, 280, edge, 4, .58);
+      // Draw the shared horizontal edge once so it has the same weight.
+      const top = -224, row = 154;
+      for (const x of [-280, 280]) segment(x, top, x, top + 2 * row, 5, .75);
+      for (const y of [top, top + row, top + 2 * row]) segment(-280, y, 280, y, 4, .58);
+      for (const [cycles, start] of [[p, top], [q, top + row]]) {
         for (let k = 1; k < cycles; k++) {
           const x = -280 + 560 * k / cycles;
-          segment(x, y - 77, x, y + 77, 4, .58);
+          segment(x, start, x, start + row, 4, .58);
         }
-        const wave = t => [560 * t - 280, y - 54 * Math.cos(t * tau * cycles)];
+        const wave = t => [560 * t - 280, start + row / 2 - 54 * Math.cos(t * tau * cycles)];
         line(wave, 280, 7, 1, 'white');
         if (playing) dot(...wave(progress), 14 * pulse, color);
       }
       c.fillStyle = '#86d6c2';
       c.font = 'bold 92px Arial';
       c.textAlign = 'center';
-      c.fillText(score.ratio, 0, 32);
+      c.fillText(score.ratio, 0, 213);
       break;
     }
     case 'period':

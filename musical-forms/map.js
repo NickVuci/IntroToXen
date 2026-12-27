@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { exampleFor } from './examples.js';
-import { paint } from './glyphs.js';
+import { paint, staves } from './glyphs.js';
 const nodes = [
     {
       id: "pitch",
@@ -261,7 +261,7 @@ let animation = null;
 function repaint(i, elapsed = null) {
   const map = items[i].ball.material.map;
   const id = nodes[i].id;
-  paint(map.image.getContext('2d'), id, colors[i], i === active ? variant : initialVariant(id), elapsed);
+  paint(map.image.getContext('2d'), id, colors[i], i === active ? variant : initialVariant(id), elapsed, false);
   map.needsUpdate = true;
 }
 function stopExample() {
@@ -307,16 +307,53 @@ function label(str){
  tag.userData.aspect=w/h;tag.userData.height=h/64
  return tag
 }
+// Keep the staff behind the notes. Measure the pixel footprint on the
+// projected sprite so zooming never reduces a line to a fraction of a pixel.
+function staffSprite({ space, mid }, color) {
+  const material = new T.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: {
+      ink: { value: new T.Color(color) }, opacity: { value: 1 },
+      mid: { value: mid }, spacing: { value: space }
+    },
+    vertexShader: `
+      varying vec2 p;
+      void main() {
+        p = position.xy * vec2(640., -640.);
+        vec4 center = modelViewMatrix[3];
+        center.xy += position.xy * length(modelMatrix[0].xyz);
+        gl_Position = projectionMatrix * center;
+      }`,
+    fragmentShader: `
+      varying vec2 p;
+      uniform vec3 ink;
+      uniform float mid, spacing, opacity;
+      void main() {
+        float y = p.y - mid;
+        float nearest = clamp(round(y / spacing), -2., 2.) * spacing;
+        vec2 pixel = fwidth(p);
+        float halfWidth = max(2.5, .6 * pixel.y);
+        float line = clamp(.5 + (halfWidth - abs(y - nearest)) / pixel.y, 0., 1.);
+        float ends = clamp(.5 + (278. - abs(p.x)) / pixel.x, 0., 1.);
+        gl_FragColor = vec4(ink, .7 * opacity * line * ends);
+        #include <colorspace_fragment>
+      }`
+  });
+  return new T.Sprite(material);
+}
+
 let targets=[],items=nodes.map((n,i)=>{
 let group=new T.Group(),color=colors[i],map=texture(640,640,c=>paint(c,n.id,color,initialVariant(n.id)))
 let ball=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false})),halo=new T.Sprite(new T.SpriteMaterial({color,map:glow,opacity:.28,depthWrite:false,blending:T.AdditiveBlending})),tag=label(i===19?'RTT':n.title)
 if(n.id==='intervals')halo.visible=false
 ball.scale.setScalar(2.45);ball.renderOrder=tag.renderOrder=1;halo.scale.setScalar(3.6);group.add(ball,halo,tag);world.add(group)
-
-
-
+const staff=staves[n.id] && staffSprite(staves[n.id],color)
+if(staff){
+ staff.scale.copy(ball.scale)
+ group.add(staff)
+}
 ball.userData.i=tag.userData.i=i;targets.push(ball,tag)
-return {group,tag,ball,halo,to:new V(),radius:0}
+return {group,tag,ball,halo,staff,to:new V(),radius:0}
 })
 let edges=links.map(l=>{let a=nodes.findIndex(n=>n.id==l.from),b=nodes.findIndex(n=>n.id==l.to),line=new T.Line(new T.BufferGeometry().setFromPoints([new V(),new V()]),new T.LineBasicMaterial({color:l.type=='related'?0xd891ff:0x83deff,transparent:true,depthWrite:false,opacity:.17}));line.frustumCulled=false;world.add(line);return {a,b,line}})
 const plan=$('#plan'),mode=$('#mode'),tiles=$('#topics'),summary=$('#summary'),paths=$('#paths')
@@ -325,6 +362,8 @@ const order=[0,1,2,5,6,3,7,8,10,4,9,17,11,12,13,16,14,15,19,20,18]
 function nodesIcon(i){
  const c=document.createElement('canvas');c.width=c.height=150
  c.getContext('2d').drawImage(items[i].ball.material.map.image,0,0,150,150)
+ // The flat icon keeps its baked staff. The 3D view draws it separately.
+ if(items[i].staff)repaint(i)
  return c.toDataURL()
 }
 const buttons=[]
@@ -808,6 +847,7 @@ items.forEach((o,i)=>{
  let fade=T.MathUtils.smoothstep(depth,.65*o.radius/Math.min(1,cam.aspect),2.6*o.radius/Math.min(1,cam.aspect))
  const unit=Math.max(.01,depth)*1.019/(vr?880:innerHeight)
  o.ball.material.opacity=fade*(active>=0&&!o.linked&&i!==active?.83:1)
+ if(o.staff)o.staff.material.uniforms.opacity.value=o.ball.material.opacity
  o.halo.material.opacity+=f*(fade*o.light*.42-o.halo.material.opacity)
  o.group.scale.setScalar(T.MathUtils.lerp(o.group.scale.x,o.radius,f))
  const tag=o.tag
