@@ -135,3 +135,35 @@ iframe{display:block;border:0;width:100%;height:100%;color-scheme:dark}
   .triad{padding-block:10px 4px;max-width:305px}
   .audition{margin-top:8px;padding-top:4px}
 }
+
+/* JI chapter list, Studio task lanes and review */
+#section-title .guided,.studioTasks,.review{gap:16px;padding-block:20px}
+.guided h1{font-size:clamp(2.25rem,8vw,4rem)}
+.guided .titleHeader p{margin-top:6px;font-size:1rem}
+.guided .triad{width:min(100%,340px);padding:10px 16px 0;background:none;border:none}
+.guided .audition{margin-top:6px;padding:0}
+.pointRow,.pointTools{display:flex;align-items:center;text-align:left;gap:6px}
+.pointRow{border-top:1px solid var(--line);padding-block:9px}
+.pointRow>:first-child,.pointTools span{flex:1}
+.pointRow strong,.pointTools span{color:var(--gold);font-weight:600}
+.pointRow p{font-size:.94rem}
+.cue{font:600 .9rem system-ui;color:var(--aqua);white-space:nowrap;padding:6px 10px;border-radius:5px}
+.cue:hover,.cue:focus-visible{background:#233748}
+.studioTasks .exerciseChecklist{gap:0;border-block:1px solid var(--line)}
+.studioTask{background:transparent;border:0;border-radius:0;grid-template-columns:1fr auto;padding:10px 12px 14px;gap:6px}
+.studioTask+.studioTask{border-top:1px solid var(--line)}
+.studioTask:before{display:none}
+.studioTask.upNext{background:#232d44;box-shadow:inset 3px 0 #e9c46a}
+.studioTask .pointTools{grid-column:1/-1}
+.studioTask .exerciseText{display:block;grid-column:1/-1}
+.studioTask p{font-size:.93rem;margin-top:3px}
+.studioTask .exerciseOpen{grid-column:1;max-width:100%;border:1px solid var(--aqua);border-radius:5px}
+.review h2{font-size:clamp(1.6rem,5vw,2.3rem);letter-spacing:-.025em;outline:none}
+.review .qaChoice{border-radius:7px;padding:14px}
+.review .qaChoice:disabled{cursor:default;color:inherit;opacity:1}
+.review .qaChoice.incorrect{text-decoration:line-through}
+@media(max-height:740px){
+  #section-title .guided{gap:8px;padding-block:10px}
+  .guided .triad{width:240px;padding-top:2px}
+  .pointRow{padding-block:5px}
+}

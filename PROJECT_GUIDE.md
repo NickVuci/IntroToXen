@@ -68,7 +68,7 @@ Every lesson is built from the JI lesson as its template, is bite-sized and teac
 
 Labs are purpose-built (sliders, drones, Lissajous figures) and need not resemble the Studio; they only share its math and audio. The composition stage is a real Studio project, so a student can open it unchanged in the full Studio. Labs can hand selected discoveries to it.
 
-Example, JI lesson: the lab builds a scale from 15-limit intervals with presets such as Ptolemy's intense diatonic, then **Open in XenStudio** loads that scale with a chord loop and a melody loop. The exercises open XenStudio with the task, check the result and tick it off.
+Example, JI lesson: compare ratios against a drone and build a scale. Open the ratios in the scale exercise or send the tuning directly to XenStudio. The melody and chord exercises use the saved scale. Each teaching point links to a video cue, lab setting and quiz questions.
 
 Saved fragments, scales, chords, temperaments, comma pumps, layouts and compositions can be reused later. Prior work never constrains new work.
 

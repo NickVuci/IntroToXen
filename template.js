@@ -176,6 +176,94 @@
     return group;
   }
 
+  // The exercise owns its objective, cue, lab setting and review questions.
+  let points = [];
+  function jump(type) {
+    goTo(sections.findIndex(node => node.dataset.sectionType === type));
+  }
+
+  function cueButton(point) {
+    const watch = button("▷ " + clock(point.cue * 1000), "cue");
+    watch.setAttribute("aria-label", "Watch " + point.point + " at " + clock(point.cue * 1000));
+    watch.onclick = () => {
+      jump("animation");
+      setAnimationProgress(point.cue * 1000 / animationControls.durationMs);
+      playAnimationFromCurrentPosition();
+    };
+    return watch;
+  }
+
+  function labButton(point) {
+    const lab = button("Lab", "cue");
+    lab.setAttribute("aria-label", "Explore " + point.point + " in the lab");
+    lab.onclick = () => {
+      jump("lab");
+      const frame = document.querySelector("#section-lab iframe");
+      frame.contentWindow.postMessage({type:"ji-point", task:point.task}, location.origin);
+    };
+    return lab;
+  }
+
+  function renderReview(config) {
+    const questions = points.flatMap(point => point.questions.map(q => ({...q, point})));
+    const box = el("div", "qaBox review");
+    const pane = section("qa", config.label, box);
+    let index = 0, missed = new Set();
+
+    function show(focus = true) {
+      box.replaceChildren();
+      pane.scrollTop = 0;
+      if (index === questions.length) {
+        appendText(box, "div", "All questions answered", "eyebrow");
+        appendText(box, "h2", (index - missed.size) + " of " + index + " on the first try");
+        for (const point of points) {
+          const count = [...missed].filter(q => q.point === point).length;
+          const row = el("div", "pointRow");
+          row.append(el("strong", "", point.point + " · " + (point.questions.length-count) + "/" + point.questions.length),
+            cueButton(point), labButton(point));
+          box.append(row);
+        }
+        const restart = button("Try again", "primary");
+        restart.onclick = () => { index = 0; missed.clear(); show(); };
+        box.append(restart);
+      } else {
+        const q = questions[index];
+        const bar = el("div", "pointRow");
+        bar.append(el("strong", "", q.point.point + " · " + (index+1) + " / " + questions.length),
+          cueButton(q.point), labButton(q.point));
+        const choices = el("div", "qaChoices");
+        const feedback = el("p", "qaFeedback");
+        feedback.setAttribute("role", "status");
+        const advance = button(index+1 === questions.length ? "See results" : "Next question →", "primary");
+        advance.hidden = true;
+        advance.onclick = () => { index++; show(); };
+        q.answers.forEach((answer, i) => {
+          const option = button(answer, "qaChoice");
+          option.onclick = () => {
+            const correct = i === q.correct;
+            option.disabled = true;
+            option.classList.add(correct ? "correct" : "incorrect");
+            if (!correct) missed.add(q);
+            feedback.classList.toggle("correct", correct);
+            feedback.textContent = (correct ? "Correct. " : "Try again. ") + q.why;
+            if (correct) {
+              for (const other of choices.children) other.disabled = true;
+              advance.hidden = false;
+              advance.focus();
+            } else feedback.scrollIntoView({block:"nearest"});
+          };
+          choices.append(option);
+        });
+        box.append(bar, el("h2", "", q.prompt), choices, feedback, advance);
+      }
+      const heading = box.querySelector("h2");
+      heading.tabIndex = -1;
+      if (focus) heading.focus({preventScroll:true});
+    }
+    show(false);
+    return pane;
+  }
+
   function renderTitle(config) {
     const card = el("div", "heroCard");
     const titleHeader = el("div", "titleHeader");
@@ -230,6 +318,17 @@
     actions.appendChild(button(config.startButton, "primary startLessonButton"));
     card.append(titleHeader);
     if (lessonId === "just-intonation") card.append(triad());
+    if (points.length) {
+      card.classList.add("guided");
+      titleBody.removeAttribute("aria-hidden");
+      points.forEach(point => {
+        const row = el("div", "pointRow");
+        const objective = el("div");
+        objective.append(el("strong", "", point.point), el("p", "", point.objective));
+        row.append(objective, cueButton(point), labButton(point));
+        titleBody.append(row);
+      });
+    }
     card.append(titleBody, spacer, actions);
     return section("title", config.label, card);
   }
@@ -315,6 +414,7 @@
   }
 
   function renderQa(config) {
+    if (points.length) return renderReview(config);
     const inner = el("div", "sectionInner");
     const box = el("div", "qaBox");
     const prompt = el("div", "qaPrompt");
@@ -369,6 +469,12 @@
       appendText(text, "strong", item?.title ?? `Exercise ${index + 1}`);
       appendText(text, "p", item?.body ?? "");
       row.append(text, mark);
+      if (points.includes(item)) {
+        row.classList.add("studioTask");
+        const tools = el("div", "pointTools");
+        tools.append(el("span", "", item.point), cueButton(item), labButton(item));
+        row.prepend(tools);
+      }
       if (item?.task) {
         // The exercise opens the part of the studio it needs, set up for this task.
         // The studio records the tick; this page reads it on return.
@@ -389,6 +495,12 @@
     appendText(heading, "h2", config.label);
     heading.append(el("span", "taskCount"));
     wrap.append(heading, checklist, verdict);
+    if (points.length) {
+      wrap.classList.add("studioTasks");
+      const quiz = button("Quiz · " + points.flatMap(item => item.questions).length + " questions →", "cue");
+      quiz.onclick = () => jump("qa");
+      wrap.append(quiz);
+    }
     inner.append(header(config.label), stage(wrap), emptyNote());
     return section("exercises", config.label, inner);
   }
@@ -536,6 +648,7 @@
   };
 
   function renderLesson(lesson) {
+    points = lessonId === "just-intonation" ? lesson.sections.exercises.items.filter(item => item.questions) : [];
     const visible = enabledSections(lesson);
     if (!visible.length) throw new Error("This lesson has no enabled sections.");
 
@@ -829,7 +942,7 @@
       });
     });
 
-    document.querySelectorAll(".qaChoices").forEach(choiceList => {
+    document.querySelectorAll(".qaChoices:not(.review .qaChoices)").forEach(choiceList => {
       const choices = Array.from(choiceList.querySelectorAll(".qaChoice"));
 
       choices.forEach(choice => {
