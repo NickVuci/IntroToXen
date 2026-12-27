@@ -20,14 +20,10 @@ try {
   await page.evaluate(() => {
     window.cues = [];
     const schedule = XenAudio.scheduleEvents;
-    document.querySelector('body > canvas').addEventListener('pointerup', () => {
-      window.selectedAt = performance.now();
-    }, true);
     XenAudio.scheduleEvents = options => {
-      const delay = performance.now() - window.selectedAt;
       const pitches = options.events.map(e => e.frequency ?? e.ratio * (options.rootFrequency ?? 220));
       const accepted = schedule(options);
-      if (accepted) cues.push({ delay, pitches });
+      if (accepted) cues.push({ pitches });
       return accepted;
     };
   });
@@ -48,8 +44,19 @@ try {
   assert.equal(await count(), 0, 'cancelled focus stays silent');
   await center();
   assert.equal(await count(), 0, 'silent during flight');
+  await center(); // a quick repeat while the camera is moving
+  // The camera advances by at most 100 ms per frame, even on slow GPUs.
+  await page.evaluate(async () => {
+    let elapsed = 0, last = performance.now();
+    while (elapsed < 1100) {
+      const now = await new Promise(requestAnimationFrame);
+      elapsed += Math.min(100, now - last);
+      last = now;
+    }
+  });
+  assert.equal(await count(), 0, 'arrival stays silent even after an early repeat');
+  await center();
   const pitch = await nextCue('Pitch');
-  assert.ok(pitch.delay >= 700, 'wait for the camera to settle');
   await center();
   assert.deepEqual((await nextCue('Pitch replay')).pitches, pitch.pitches);
   console.log('PASS focus timing, cancellation and replay');
@@ -65,7 +72,11 @@ try {
     await topic.click();
     assert.equal(await count(), expected, 'silent in the 2D map');
     await page.click('#mode');
+    assert.equal(await count(), expected, title + ' focuses silently in 3D');
+    await center();
     const cue = await nextCue(title);
+    if (title === 'Just Intonation') assert.deepEqual(cue.pitches, [220, 330]);
+    if (title === 'MOS') assert.equal(cue.pitches.length, 8);
     if (title === 'Pitch') assert.deepEqual(cue.pitches, pitch.pitches);
     if (title === 'MOS' || title === 'Just Intonation') {
       await center();

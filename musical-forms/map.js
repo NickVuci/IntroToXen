@@ -251,12 +251,12 @@ sound.onclick = () => {
 };
 updateSound();
 
-// Unlock on the gesture. The camera's actual arrival starts both clocks.
 function unlockSound() {
   if (!muted) audio?.resume().catch(() => {});
 }
 const initialVariant = id => id === 'moments-of-symmetry' ? 1 : 0;
 let variant = 0;
+let playedSelection = false;
 let animation = null;
 function repaint(i, elapsed = null) {
   const map = items[i].ball.material.map;
@@ -265,13 +265,21 @@ function repaint(i, elapsed = null) {
   map.needsUpdate = true;
 }
 function stopExample() {
-  if (flight) flight.cue = false;
   audio?.stopNotes();
   if (animation) repaint(active);
   animation = null;
 }
-function arrive() {
-  const { events, voice, duration } = exampleFor(nodes[active].id, variant);
+function playExample(onGlyph) {
+  stopExample();
+  unlockSound();
+  const id = nodes[active].id;
+  // Play the visible ratio or scale first. Subsequent glyph taps cycle it.
+  if (playedSelection && onGlyph && (id === 'moments-of-symmetry' || id === 'just-intonation')) {
+    variant = (variant + 1) % 3;
+    repaint(active);
+  }
+  playedSelection = true;
+  const { events, voice, duration } = exampleFor(id, variant);
   if (!muted) audio?.scheduleEvents({ bpm: 60, events, voice });
   if (!reduce) animation = { start: performance.now(), duration };
 }
@@ -425,7 +433,7 @@ function lessonLink(n){
  return '<a class="begin" href="'+n.lesson+'" target="_blank" rel="noopener" aria-label="Begin lesson — '+n.title+'">Begin lesson</a>'
 }
 function selectLesson(i){
- if(i!==active)go(i,true)
+ if(i!==active)go(i)
  buttons.forEach((btn,k)=>{
   btn.className=k===i?'current':routes.some(r=>r.a===k&&r.b===i||r.b===k&&r.a===i)?'linked':''
   btn.setAttribute('aria-label',nodes[k].title);btn.setAttribute('aria-pressed',k===i)
@@ -440,7 +448,6 @@ function showPlan(open){
  mode.setAttribute('aria-expanded',String(open))
  if(open)stopExample()
  else{
-  if(flight?.cue)unlockSound()
   // Finish the camera and node transition before uncovering the canvas.
   if(roaming||(!flight&&active>=0&&eye.distanceTo(pivot)<.001))go(active)
   if(flight)flight.time=flight.duration
@@ -479,9 +486,10 @@ function fly(i,a,b,zoom=1){
  duration:clamp(.87+pivot.distanceTo(dest)*.063+Math.abs(turn)*.14,.82,1.65)}
  zoomFactor=zoom
 }
-function go(i,selected=false){
+function go(i){
  stopExample()
  if(i!==active){
+  playedSelection=false
   const previous=active
   active=i
   if(previous>=0 && variant!==initialVariant(nodes[previous].id))repaint(previous)
@@ -491,7 +499,6 @@ function go(i,selected=false){
  basis.set(el,az,0,'YXZ')
  layout()
  fly(i,i<0?0:az,i<0?0:el)
- flight.cue=selected && i>=0
 }
 const xa=$('#xa'),community=$('#community')
 xa.onclick=()=>{stopExample();keys.clear();xa.setAttribute('aria-expanded','true');community.showModal()}
@@ -634,7 +641,6 @@ function step(dt){
  if(t>=1){
   flight=null
   if(start){start.a=az;start.b=el}
-  if(f.cue&&!roaming)arrive()
  }
  }else{
  pivot.copy(target)
@@ -716,7 +722,7 @@ items.forEach((o,i)=>{
 
 })
 document.body.classList.toggle('overview',active<0);let n=nodes[active]
-$('footer').innerHTML=n?lessonLink(n):'<small>Drag to orbit · Pinch to fly · Tap to focus</small>'
+$('footer').innerHTML=n?lessonLink(n):'<small>Drag to orbit · Pinch to fly · Tap to focus · Tap again to play</small>'
 }
 // Raycaster already returns intersections nearest first. Ignore transparent
 // sprite margins so an empty part of a wave cannot block a label behind it.
@@ -731,16 +737,8 @@ function hit(){
  })||hits[0]
  if(chosen){
   const i=chosen.object.userData.i
-  unlockSound()
-  if(i===active && !roaming && !flight){
-   stopExample()
-   const id=nodes[i].id
-   if(chosen.object===items[i].ball && (id==='moments-of-symmetry'||id==='just-intonation')){
-    variant=(variant+1)%3
-    repaint(i)
-   }
-   arrive()
-  }else if(i!==active||roaming)go(i,true)
+  if(i!==active||roaming)go(i)
+  else if(!flight)playExample(chosen.object===items[i].ball)
  }
  else if(active>=0)go(-1)
 }

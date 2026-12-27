@@ -10,7 +10,7 @@ python -m http.server 8000
 
 Open http://localhost:8000/ and check both maps. The earlier homepage remains at ../classic.html and uses the original root map.js and map.css.
 
-Both maps use the same resting frame. Each entry in `examples.js` gives pitches in Hz, with simultaneous pitches grouped in an array. The shared synth and the drawing use the same onset spacing. A selection starts playback when the camera arrives. Tap the center to replay or cycle through JI ratios and MOS sizes. Reduced motion skips the animation. The speaker button remembers mute across visits.
+Both maps use the same resting frame. Each entry in `examples.js` gives pitches in Hz, with simultaneous pitches grouped in an array. The shared synth and the drawing use the same onset spacing. The first tap focuses the concept silently. Once centered, tap the glyph or its label to play the example. Further taps on the JI or MOS glyph cycle through ratios or scale sizes. Reduced motion skips the animation. The speaker button remembers mute across visits.
 
 With Playwright installed, run `node tests/map-flow.mjs http://localhost:8000/` from the repository root. Set `CHROME_BIN` to use a system Chromium.
 
