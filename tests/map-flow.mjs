@@ -97,6 +97,7 @@ try {
       return type === 'webgl2' ? null : getContext.call(this, type, ...args);
     };
   });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.reload();
   await page.waitForSelector('#plan:not([hidden])');
   assert.equal(await page.locator('#topics button').count(), 21);
@@ -109,6 +110,30 @@ try {
   assert.equal(await page.locator('#plan').isVisible(), true);
   assert.deepEqual(errors, []);
   console.log('PASS 2D lesson access without WebGL');
+
+  // Check visible light midway through the zoom, including the page fade.
+  await ji.click();
+  const brightPixels = await page.evaluate(async () => {
+    document.querySelector('#summary .begin').click();
+    for (const animation of document.getAnimations()) {
+      animation.pause();
+      animation.currentTime = animation.effect.getTiming().duration / 2;
+    }
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    const stars = document.querySelector('body > canvas');
+    const pixels = stars.getContext('2d').getImageData(0, 0, stars.width, stars.height).data;
+    const opacity = Number(getComputedStyle(document.body).opacity);
+    let bright = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const light = Math.max(pixels[i], pixels[i+1], pixels[i+2]);
+      if (light * pixels[i+3] / 255 * opacity > 100) bright++;
+    }
+    return bright;
+  });
+  assert.ok(brightPixels > 100, 'stars remain visible through the lesson zoom');
+  assert.deepEqual(errors, []);
+  console.log('PASS visible stars at the midpoint of lesson entry');
 } finally {
   await browser.close();
 }
