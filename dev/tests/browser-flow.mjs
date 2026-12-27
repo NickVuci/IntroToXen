@@ -29,7 +29,7 @@ await page.waitForSelector('#palette button');
 
 // --- scale builder
 check('scale view only: no piano roll', await page.locator('#rollCard').isHidden() && await page.locator('#scaleCard').isVisible());
-check('task wording shown', (await page.textContent('#taskTitle')) === 'Make a JI scale');
+check('task wording shown', (await page.textContent('#taskTitle')) === 'Build a scale');
 check('palette shows all 48 intervals of the 15-odd-limit', await page.locator('#palette button').count() === 48);
 check('starts at 1/1 only', (await page.textContent('#scaleMeta')).startsWith('1 note'));
 check('control bar: Exercises · Play scale · Save scale', JSON.stringify(await page.locator('.controlBar button').allTextContents()) === JSON.stringify(['Exercises', 'Play scale', 'Save scale']));
@@ -53,7 +53,7 @@ check('.kbm export maps 7 keys to 220 Hz on note 60', kbm.text.split('\n').filte
 await page.screenshot({ path: `${shots}/scale-builder.png`, fullPage: true });
 const before = await page.locator('#palette').boundingBox();
 await page.click('#barRight');
-check('saving completes the exercise and points to the next', (await page.textContent('#taskState')) === 'Complete. Next: Write a melody in a JI scale.', await page.textContent('#taskState'));
+check('saving completes the exercise and points to the next', (await page.textContent('#taskState')) === 'Complete. Next: Write a melody.', await page.textContent('#taskState'));
 check('scale leads directly into XenStudio', (await page.getAttribute('#taskState a', 'href')).endsWith('task=ji-melody'));
 check('nothing moved when the verdict appeared', JSON.stringify(before) === JSON.stringify(await page.locator('#palette').boundingBox()));
 check('back link appears', await page.locator('#taskBack').evaluate(n => getComputedStyle(n).visibility) === 'visible');
@@ -134,10 +134,10 @@ check('scale exercise reopens the saved scale', (await page.inputValue('#scaleNa
 // --- lab inside the lesson -> full workstation
 await page.goto(`${base}/template.html?lesson=lessons/just-intonation.json&section=lab`); await page.waitForTimeout(1600);
 const lab = page.frameLocator('.sectionLayer.active iframe');
-await lab.locator('summary').click(); await lab.locator('.genMelody').first().click();
+await lab.locator('[data-task="ji-melody"]').click(); await lab.locator('#addNoteButton').click();
 await Promise.all([page.waitForURL('**/studio/xenroll.html?lesson=just-intonation'), lab.locator('#sendButton').click()]);
 await ready();
-check('lab opens XenStudio with the loop', await roll.locator('[data-event-id]').count() === 16);
+check('lab opens XenStudio with the scale', (await page.textContent("#instructions")).includes("1/1  3/2"));
 check('lab link returns to lab', (await page.getAttribute('#back', 'href')).endsWith('section=lab'));
 // --- standalone full workstation, phone width, ivory
 const p2 = await browser.newPage({ viewport: { width: 380, height: 800 }, colorScheme: 'light' });

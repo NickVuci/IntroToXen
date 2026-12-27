@@ -13,7 +13,46 @@
         "Write a melody using your scale.",
         "Tune a chord to the ratio 4∶5∶6."
       ],
-      "startButton": "Watch video"
+      "startButton": "Watch video",
+      "intro": {
+        "point": "Ratios",
+        "questions": [
+          {
+            "prompt": "What makes an interval just?",
+            "answers": [
+              "A fixed difference in hertz",
+              "A whole-number ratio of frequencies",
+              "Equal steps in an octave"
+            ],
+            "correct": 1,
+            "why": "The ratio compares how fast the two notes vibrate. The same ratio works at different roots."
+          },
+          {
+            "prompt": "The root is 220 Hz. Where is 2/1?",
+            "answers": [
+              "440 Hz",
+              "330 Hz",
+              "222 Hz"
+            ],
+            "correct": 0,
+            "why": "The upper note makes two cycles for each root cycle. Twice 220 is 440 Hz."
+          },
+          {
+            "prompt": "The upper wave completes three cycles while the root completes two. Which interval is that?",
+            "answers": [
+              "2/1 · octave",
+              "4/3 · fourth",
+              "3/2 · fifth"
+            ],
+            "correct": 2,
+            "why": "Read upper cycles over root cycles. At 220 Hz, the fifth is 330 Hz."
+          }
+        ],
+        "cue": 0,
+        "lab": "Move the root. At 3/2, the upper note makes three cycles for every two below. Compare 2/1.",
+        "ratio": "3/2",
+        "task": "ji-ratio"
+      }
     },
     "animation": {
       "enabled": true,
@@ -27,33 +66,13 @@
     "lab": {
       "enabled": true,
       "label": "Lab",
-      "file": "applets/just-intonation.html?v=mobile1",
+      "file": "applets/just-intonation.html?v=ratios2",
       "prompt": "Try mapping simple ratios onto a scale.",
       "ariaLabel": "Explore just intonation ratios"
     },
     "qa": {
       "enabled": true,
-      "label": "Q&A",
-      "questionTitle": "Question",
-      "question": "What defines a just-intonation interval?",
-      "choices": [
-        {
-          "text": "Its frequency relationship can be described by a simple whole-number ratio.",
-          "correct": true
-        },
-        {
-          "text": "It always equals one step in 12-EDO.",
-          "correct": false
-        },
-        {
-          "text": "It is generated only by stacked perfect fifths.",
-          "correct": false
-        },
-        {
-          "text": "It ignores octave equivalence.",
-          "correct": false
-        }
-      ]
+      "label": "Quiz"
     },
     "exercises": {
       "enabled": true,
@@ -62,20 +81,56 @@
         {
           "kind": "make",
           "task": "ji-scale",
-          "title": "Make a JI scale",
-          "body": "Choose at least five ratios, including 1/1, or edit a preset. Save your scale to use it in XenStudio.",
+          "title": "Build a scale",
+          "body": "Choose five or more ratios including 1/1. Include 5/4 and 3/2 so you can play the opening chord. Save the scale.",
           "criteria": {
             "minScale": 5
           },
           "studio": {
             "view": "scale"
-          }
+          },
+          "point": "Scale",
+          "cue": 15,
+          "lab": "Add 5/4, 3/2, 9/8 and 7/4 to 1/1. Tap each note to hear your five-note scale.",
+          "ratio": "5/4",
+          "questions": [
+            {
+              "prompt": "The lab starts with 1/1. How many more distinct ratios below 2/1 make a five-note scale?",
+              "answers": [
+                "Three",
+                "Four",
+                "Five"
+              ],
+              "correct": 1,
+              "why": "The root already counts as one of the five degrees."
+            },
+            {
+              "prompt": "Which scale includes the third and fifth of 4 : 5 : 6?",
+              "answers": [
+                "1/1, 9/8, 5/4, 3/2, 7/4",
+                "1/1, 9/8, 4/3, 3/2, 7/4",
+                "1/1, 9/8, 5/4, 4/3, 7/4"
+              ],
+              "correct": 0,
+              "why": "Look for both 5/4 and 6/4. The latter reduces to 3/2."
+            },
+            {
+              "prompt": "Why does the scale builder leave out 2/1 when counting degrees?",
+              "answers": [
+                "It is out of tune.",
+                "It is the fifth.",
+                "It repeats 1/1 an octave higher."
+              ],
+              "correct": 2,
+              "why": "The scale repeats at 2/1, so the next octave starts there."
+            }
+          ]
         },
         {
           "kind": "make",
           "task": "ji-melody",
-          "title": "Write a melody in a JI scale",
-          "body": "Write eight or more notes using at least four pitches. Try ending on 1/1 over the drone. Export your melody to finish.",
+          "title": "Write a melody",
+          "body": "Turn on the 1/1 drone. Draw eight notes across at least four pitches. Pause on 3/2, then return to 1/1. Export the melody.",
           "criteria": {
             "minMelodyNotes": 8,
             "minMelodyIntervals": 4
@@ -85,13 +140,49 @@
             "lane": "melody",
             "bars": 8,
             "completeOn": "export"
-          }
+          },
+          "point": "Melody",
+          "cue": 20,
+          "lab": "Play the drone and listen to the fifth. Stop it, then tap the notes in your scale in any order. End on 1/1.",
+          "ratio": "3/2",
+          "questions": [
+            {
+              "prompt": "Which phrase uses four different pitches?",
+              "answers": [
+                "1/1, 5/4, 3/2, 1/1",
+                "1/1, 5/4, 1/1, 5/4",
+                "1/1, 9/8, 5/4, 3/2"
+              ],
+              "correct": 2,
+              "why": "A repeated note lengthens the melody without adding a new pitch."
+            },
+            {
+              "prompt": "Which ending brings the melody into unison with the 1/1 drone?",
+              "answers": [
+                "1/1",
+                "3/2",
+                "2/1"
+              ],
+              "correct": 0,
+              "why": "The drone and the melody finish at the same frequency. At 2/1 they would be an octave apart."
+            },
+            {
+              "prompt": "You hold a melody note at 3/2 over the drone. What repeats?",
+              "answers": [
+                "Both waves complete one cycle together.",
+                "Three upper cycles line up with two root cycles.",
+                "The upper note makes two cycles for three root cycles."
+              ],
+              "correct": 1,
+              "why": "The waves return to their starting phases together after two cycles of the root."
+            }
+          ]
         },
         {
           "kind": "find",
           "task": "ji-chord",
-          "title": "Find a chord in a JI scale",
-          "body": "Stack at least three pitches and save the chord. Try 1/1, 5/4 and 3/2 to hear 4 : 5 : 6 again.",
+          "title": "Stack a chord",
+          "body": "Overlap three pitches. Try 1/1, 5/4 and 3/2 for 4 : 5 : 6. Add 7/4 if your scale has it, then save the chord.",
           "criteria": {
             "minChord": 3
           },
@@ -100,7 +191,43 @@
             "lane": "chords",
             "bars": 4,
             "completeOn": "save"
-          }
+          },
+          "point": "Chords",
+          "cue": 41,
+          "lab": "Compare the two chords. Listen for 7/4 above the root in the second chord.",
+          "ratio": "7/4",
+          "questions": [
+            {
+              "prompt": "Which notes recreate 4 : 5 : 6 above 1/1?",
+              "answers": [
+                "1/1, 4/3, 3/2",
+                "1/1, 5/4, 3/2",
+                "1/1, 6/5, 3/2"
+              ],
+              "correct": 1,
+              "why": "Divide each number by 4. You get 4/4, 5/4 and 6/4."
+            },
+            {
+              "prompt": "Which ratio extends 4 : 5 : 6 to 4 : 5 : 6 : 7?",
+              "answers": [
+                "7/4",
+                "7/6",
+                "7/5"
+              ],
+              "correct": 0,
+              "why": "The root is still 4. The new note is 7/4 above it, or 385 Hz over 220 Hz."
+            },
+            {
+              "prompt": "In the video’s 4 : 5 : 6 : 7 : 9 : 11 chord, which notes lie above the first octave?",
+              "answers": [
+                "6 and 7",
+                "7 and 9",
+                "9 and 11"
+              ],
+              "correct": 2,
+              "why": "The octave above 4 is 8. Both 9 and 11 are higher than 8."
+            }
+          ]
         }
       ]
     }

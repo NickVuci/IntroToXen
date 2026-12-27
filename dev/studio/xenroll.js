@@ -49,12 +49,12 @@ async function start() {
   $('action').textContent = chord ? 'Save chord' : lab ? 'Export project' : 'Export melody';
   if (lab) {
     $('back').href = $('back').href.replace('section=exercises', 'section=lab');
-    $('score').textContent = (config.notes?.length || 0) + ' notes from the lab';
+    $('score').textContent = tuning.scale.length + " degrees from the lab";
     if (tuning.scale.some(text => text.endsWith('c'))) {
       $('message').textContent = 'Free pitches keep their frequency. Only exact ratios have snap lines.';
     }
   }
-  $('instructions').textContent = (task?.body || 'Edit the lab loops on the Melody and Chords tracks.') +
+  $('instructions').textContent = (task ? task.point + ' · ' + task.body : 'Draw notes on the pitch lines of your lab scale.') +
     ' ' + info + ' · ' + tuning.scale.join('  ') + '. Drag across a pitch line to draw a note.' +
     (lab ? '' : ' Only notes on the original track that start on this scale count.');
   $('help').onclick = () => {

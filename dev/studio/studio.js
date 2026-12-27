@@ -89,6 +89,16 @@ function startingProject() {
   if (task) ui.taskDone = progress.tasks(task.lessonId)[task.taskId]?.done === true;
   if (task && mode.view === 'scale') {
     // The scale exercise edits one scale: the one saved for this lesson, or a new one from 1/1.
+    if (task.taskId === "ji-scale" && params.get("from") === "lab") {
+      try {
+        const tuning = JSON.parse(sessionStorage.getItem("nv:ji:draft"));
+        if (tuning) {
+          const draft = freshProject({name: task.title, origin: {lessonId: task.lessonId, taskId: task.taskId}, tuning});
+          ui.taskDone = false;
+          return draft;
+        }
+      } catch { ui.opening = "Lab draft unavailable. Reopening the scale exercise."; }
+    }
     const saved = lessonScale();
     ui.scaleId = saved?.id ?? null;
     return freshProject({ name: task.title, origin: { lessonId: task.lessonId, taskId: task.taskId },
