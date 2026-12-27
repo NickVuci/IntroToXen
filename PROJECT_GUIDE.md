@@ -76,7 +76,7 @@ The existing classroom framework, lesson content, video and interactive JI lab a
 
 ## MVP concept map
 
-21 concepts. Solid arrows mean "leads to"; dotted lines mean "related". Pitch and Equal tunings are the two starting points. This map replaces all earlier concept-list drafts. `map.js` draws it on the concept map page, and `conceptMap.md` lists it as text.
+21 concepts. Solid arrows mean "leads to"; dotted lines mean "related". Pitch and Equal tunings are the two starting points. This map replaces all earlier concept-list drafts. `musical-forms/map.js` draws it on the concept map page, and `conceptMap.md` lists it as text.
 
 ```mermaid
 flowchart TD

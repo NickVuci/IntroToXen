@@ -24,8 +24,8 @@ node --import ./tests/xencore.mjs --test tests/*.test.*
 ```
 
 Offline, set `XENCORE_LIB` to a local copy of the library file. After a change to a page, also walk through
-the JI lesson in a real browser: `tests/browser-flow.mjs` says how to run it. (`tests/phone-flow.mjs` does the
-same at phone sizes but needs updating: it stops at the homepage, which has changed since it was written.)
+the JI lesson in a real browser with `tests/browser-flow.mjs`. Run `tests/phone-flow.mjs` for touch
+navigation and phone layouts in portrait and landscape.
 
 ## Ship
 

@@ -1,11 +1,15 @@
 // Run with the same two sibling deployments as browser-flow.mjs.
 // node tests/phone-flow.mjs http://127.0.0.1:8765/IntroToXen
 import assert from 'node:assert/strict';
-import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
 const base = process.argv[2];
-const browser = await chromium.launch();
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_BIN,
+  args: ['--enable-unsafe-swiftshader']
+});
 const sizes = [[320,568],[375,667],[390,844],[430,932],[844,390],[568,320]];
-const context = await browser.newContext({ isMobile:true, hasTouch:true, viewport:{width:390,height:844} });
+const context = await browser.newContext({ isMobile:true, hasTouch:true, colorScheme:'light', viewport:{width:390,height:844} });
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));
@@ -20,10 +24,19 @@ const fits = async (where, target = page) => {
 };
 try {
   await page.goto(base + '/');
-  await page.locator('.emptyInspector a').tap();
-  await page.locator('.audition').tap();
-  await page.waitForFunction(() => window.XenAudio.currentTime() > 0);
-  await page.locator('.startLessonButton').tap();
+  await page.locator('#mode').tap();
+  await page.getByRole('button', {name:'Just Intonation', exact:true}).tap();
+  await page.locator('#summary .begin').tap();
+  await page.waitForSelector('#section-title.active');
+  assert.equal(await page.locator('#section-title h1').textContent(), 'Just Intonation');
+  const goals = page.locator('.objectives input');
+  assert.equal(await goals.count(), 4);
+  await goals.first().tap();
+  assert.ok(await goals.first().isChecked());
+  assert.equal(await page.locator('.exerciseItem input:checked').count(), 0);
+  await page.locator('.themeToggle').tap();
+  await lab.locator('html[data-theme="dark"]').waitFor({state:'attached'});
+  await page.getByRole('button', {name:'Watch video'}).tap();
   await page.waitForFunction(() => Number(document.querySelector('.animationTimeline').value) > 0);
   await page.locator('.playPauseButton').tap();
   const time = await page.locator('.animationTimeline').inputValue();
