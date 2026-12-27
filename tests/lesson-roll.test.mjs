@@ -23,3 +23,30 @@ test('lab keeps tick fractions, root and both lanes', () => {
   assert.deepEqual(config.notes.map(n => [n.hz, n.chord, n.startBeat, n.durationBeats]),
     [[300, true, '480/960', '240/960'], [360, false, '480/960', '240/960']]);
 });
+
+test('lab tuning opens without any sequencer material', () => {
+  const payload = fromJiLab({rootHz: 240, scaleNotes: ['1/1','5/4','3/2'].map(ratioLabel => ({ratioLabel}))});
+  const config = labConfig(payload);
+  assert.equal(config.tuning.referenceHz, 240);
+  assert.deepEqual(config.tuning.scale, ['1/1','5/4','3/2']);
+  assert.deepEqual(config.notes, []);
+});
+
+test('each JI objective has a video cue, lab ratio, task and three answerable questions', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const {sections} = JSON.parse(await readFile(new URL('../lessons/just-intonation.json', import.meta.url)));
+  const items = sections.exercises.items;
+  assert.deepEqual(items.map(item => item.task), ['ji-scale','ji-melody','ji-chord']);
+  assert.equal(sections.title.objectives.length, items.length + 1);
+  const points = [sections.title.intro, ...items];
+  for (const [i, item] of points.entries()) {
+    assert.ok(item.point && sections.title.objectives[i] && item.lab && (!i || item.studio.view));
+    assert.match(item.ratio, /^\d+\/\d+$/);
+    assert.ok(item.cue > (points[i - 1]?.cue ?? -1) && item.cue * 1000 < sections.animation.durationMs);
+    assert.equal(item.questions.length, 3);
+    for (const q of item.questions) {
+      assert.ok(q.prompt && q.why && q.answers[q.correct]);
+      assert.equal(new Set(q.answers).size, 3);
+    }
+  }
+});

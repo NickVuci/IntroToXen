@@ -154,3 +154,27 @@ iframe{display:block;border:0;width:100%;height:100%;color-scheme:dark}
   #section-title .heroCard{gap:14px;padding-block:14px}
   .titleHeader p{margin-top:10px}
 }
+
+.studioTasks,.review{gap:14px;padding-block:20px}
+.objectives .pointRow label{border:0;padding:2px 0;gap:10px}
+.pointRow .cue,.pointTools .cue{border:0;background:none;padding-inline:6px}
+.pointRow,.pointTools{display:flex;align-items:center;text-align:left;gap:6px}
+.pointRow{border-top:1px solid var(--hairline);padding-block:9px}
+.pointRow>:first-child,.pointTools span{flex:1}
+.pointRow strong,.pointTools span{color:var(--gold-ink);font-weight:600}
+.pointRow p{font-size:.94rem}
+.cue{font:600 .9rem system-ui;color:var(--blue);white-space:nowrap;padding:6px 10px;border-radius:5px}
+.cue:hover,.cue:focus-visible{background:var(--blue-soft)}
+.studioTasks .exerciseChecklist{gap:0;border-block:1px solid var(--hairline)}
+.studioTask{background:transparent;border:0;border-radius:0;grid-template-columns:1fr auto;padding:10px 12px 14px;gap:6px}
+.studioTask+.studioTask{border-top:1px solid var(--hairline)}
+.studioTask:before{display:none}
+.studioTask.upNext{background:var(--surface-raised);box-shadow:inset 3px 0 #e9c46a}
+.studioTask .pointTools{grid-column:1/-1}
+.studioTask .exerciseText{display:block;grid-column:1/-1}
+.studioTask p{font-size:.93rem;margin-top:3px}
+.studioTask .exerciseOpen{grid-column:1;max-width:100%;border:1px solid var(--blue);border-radius:5px}
+.review h2{font-size:clamp(1.6rem,5vw,2.3rem);letter-spacing:-.025em;outline:none}
+.review .qaChoice{border-radius:7px;padding:14px}
+.review .qaChoice:disabled{cursor:default;color:inherit;opacity:1}
+.review .qaChoice.incorrect{text-decoration:line-through}

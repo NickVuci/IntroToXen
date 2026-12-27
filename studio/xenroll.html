@@ -16,9 +16,9 @@ button,#next{padding:8px 13px;background:transparent;border:1px solid #705966;bo
 button:disabled{opacity:.55;cursor:wait}
 a:hover,button:hover{color:#ffc39d}
 #action,[aria-pressed=true]{background:#ffca9c;border-color:#ffca9c;color:#321d29}
-#action:hover{background:#ffe0bc}
+#action:hover{background:#bef1f3}
 #back,#next,#score[data-ready=true]{color:#ffca9c}
-#title{font:600 21px Georgia,serif;margin:0}
+#title{font:650 18px system-ui;margin:0}
 #details{max-width:25vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#cabdbe;font-size:13px}
 #score{font-variant-numeric:tabular-nums;overflow:auto;white-space:nowrap}
 #help{border-radius:50%;padding:3px;width:26px;height:26px}
@@ -26,10 +26,10 @@ a:hover,button:hover{color:#ffc39d}
 #message:empty,[hidden]{display:none!important}
 #instructions{line-height:1.5;max-width:76ch;margin:10px 0}
 iframe{width:100%;flex:1;min-height:0;border:0;background:#101620}
-header{background:#151c2a;border-color:#364052;max-height:55dvh;overflow:auto}
+header{background:#1e1f26;border-color:#e9c56a5b;max-height:55dvh;overflow:auto}
 button,#next{border-color:#46566b}
 #back,#next,#score[data-ready=true]{color:#f4cf84}
-#action,[aria-pressed=true]{background:#a5dedc;border-color:#a5dedc;color:#101620}
+#action,[aria-pressed=true]{background:#a8dadc;border-color:#a8dadc;color:#101620}
 #help,#back,button,#next{min-width:44px;min-height:44px}
 #help{border:0;font-size:1rem}
 #back,#next{display:inline-flex;align-items:center;justify-content:center}
@@ -87,6 +87,6 @@ button,#next{border-color:#46566b}
  <a id="fallback" hidden>Open in the original Studio</a>
 </header>
 <iframe title="XenStudio piano roll" id="roll" allow="microphone 'self'"></iframe>
-<script type="module" src="xenroll.js"></script>
+<script type="module" src="xenroll.js?v=ratios2"></script>
 </body>
 </html>
