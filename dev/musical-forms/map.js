@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { startArrival } from './arrival.js';
+import { startArrival, flightMs, lessonStars } from './arrival.js';
 import { exampleFor } from './examples.js';
 import { paint, staves } from './glyphs.js';
 const nodes = [
@@ -451,13 +451,14 @@ document.addEventListener('click', async event => {
   const tile = buttons[active].getBoundingClientRect();
   const x = plan.hidden ? (1 + (point?.x ?? 0)) * innerWidth / 2 : tile.left + tile.width / 2;
   const y = plan.hidden ? (1 - (point?.y ?? 0)) * innerHeight / 2 : tile.top + tile.height / 2;
-  const duration = 680;
+  const duration = flightMs;
   document.body.inert = true;
   view.style.transformOrigin = x + 'px ' + y + 'px';
   const zoom = view.animate([
     { transform: 'none' },
     { transform: 'translate(' + (innerWidth / 2 - x) + 'px,' + (innerHeight / 2 - y) + 'px) scale(5)' }
-  ], { duration, easing: 'cubic-bezier(.55,0,.75,.6)', fill: 'forwards' });
+  ], { duration, easing: 'cubic-bezier(.32,.12,.36,1)', fill: 'forwards' });
+  const clearStars = lessonStars(zoom, x, y);
   const fade = document.body.animate([
     { opacity: 1 }, { opacity: 1, offset: .32 }, { opacity: 0 }
   ], { duration, fill: 'forwards' });
@@ -472,6 +473,7 @@ document.addEventListener('click', async event => {
     enteringLesson = false;
   });
   await fade.finished;
+  clearStars();
   location.assign(link.href);
 });
 
