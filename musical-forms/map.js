@@ -430,8 +430,47 @@ function arrangePlan(){
  }
 }
 function lessonLink(n){
- return '<a class="begin" href="'+n.lesson+'" target="_blank" rel="noopener" aria-label="Begin lesson — '+n.title+'">Begin lesson</a>'
+ return '<a class="begin" href="'+n.lesson+'" aria-label="Begin lesson — '+n.title+'">Begin lesson</a>'
 }
+// Zoom about the selected concept's actual screen position, even mid-flight.
+let enteringLesson = false;
+document.addEventListener('click', async event => {
+  const link = event.target.closest('a.begin');
+  if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+      event.shiftKey || event.altKey || reduce || !cv.animate) return;
+  event.preventDefault();
+  if (enteringLesson) return;
+  enteringLesson = true;
+  stopExample();
+  const view = plan.hidden ? cv : plan;
+  const point = items[active].projected;
+  const tile = buttons[active].getBoundingClientRect();
+  const x = plan.hidden ? (1 + (point?.x ?? 0)) * innerWidth / 2 : tile.left + tile.width / 2;
+  const y = plan.hidden ? (1 - (point?.y ?? 0)) * innerHeight / 2 : tile.top + tile.height / 2;
+  const duration = 680;
+  document.body.inert = true;
+  view.style.transformOrigin = x + 'px ' + y + 'px';
+  const zoom = view.animate([
+    { transform: 'none' },
+    { transform: 'translate(' + (innerWidth / 2 - x) + 'px,' + (innerHeight / 2 - y) + 'px) scale(5)' }
+  ], { duration, easing: 'cubic-bezier(.55,0,.75,.6)', fill: 'forwards' });
+  const fade = document.body.animate([
+    { opacity: 1 }, { opacity: 1, offset: .32 }, { opacity: 0 }
+  ], { duration, fill: 'forwards' });
+  // A cached map must still be interactive when the reader goes Back.
+  window.addEventListener('pageshow', function restoreMap(event) {
+    if (!event.persisted) return;
+    window.removeEventListener('pageshow', restoreMap);
+    zoom.cancel();
+    fade.cancel();
+    view.style.transformOrigin = '';
+    document.body.inert = false;
+    enteringLesson = false;
+  });
+  await fade.finished;
+  location.assign(link.href);
+});
+
 function selectLesson(i){
  if(i!==active)go(i)
  buttons.forEach((btn,k)=>{
@@ -831,7 +870,7 @@ layout();distance=framing();eye.set(0,0,distance)
 items.forEach(o=>o.tag.material.opacity=0);let last=0;
 R.setAnimationLoop(t=>drawMap(t,false))
 function drawMap(t,instant){
-if((!plan.hidden&&!instant)||community.open)return
+if(enteringLesson||(!plan.hidden&&!instant)||community.open)return
 step(Math.min(.1,Math.max(0,t-last)*.001));let f=instant||reduce||vr?1:1-Math.exp(-Math.min(150,t-last)/150);last=t
 
 animateExample()

@@ -139,46 +139,29 @@
     return node;
   }
 
-  // Each line spans the same time, so its cycles show the audible ratio.
-  function triad() {
-    const group = el("div", "triad");
-    const chart = document.createElementNS(SVG_NS, "svg");
-    chart.setAttribute("viewBox", "0 0 320 150");
-    chart.setAttribute("aria-hidden", "true");
-    for (const [row, cycles] of [4, 5, 6].entries()) {
-      const line = document.createElementNS(SVG_NS, "path");
-      const points = [];
-      for (let x = 0; x <= 320; x++) {
-        const y = 25 + row * 50 - 19 * Math.sin(x * cycles * Math.PI / 160);
-        points.push(x + "," + y.toFixed(2));
-      }
-      line.setAttribute("d", "M" + points.join(" L"));
-      chart.append(line);
-      appendText(group, "span", ["1/1", "5/4", "3/2"][row]);
+  function objectiveList(objectives) {
+    const list = el("fieldset", "objectives");
+    appendText(list, "legend", "By the end of this lesson, you’ll be able to");
+    for (const objective of objectives) {
+      const row = el("label");
+      const box = el("input");
+      box.type = "checkbox";
+      row.append(box, el("span", "", objective));
+      list.appendChild(row);
     }
-    group.prepend(chart);
-    const hear = button("Hear the chord", "audition");
-    hear.prepend(icon("", "M7 4v16l13-8z"));
-    const notice = el("small", "notice");
-    notice.setAttribute("role", "status");
-    hear.onclick = async () => {
-      try {
-        window.XenAudio.stopNotes();
-        const played = await Promise.all([220, 275, 330].map(frequency =>
-          window.XenAudio.playTone({frequency, duration: 1.7, gain: 0.09})));
-        if (!played.every(Boolean)) throw Error();
-        notice.textContent = "";
-        group.classList.remove("sounding");
-        requestAnimationFrame(() => group.classList.add("sounding"));
-      } catch { notice.textContent = "Audio unavailable. Tap to try again."; }
-    };
-    group.append(hear, notice);
-    return group;
+    return list;
   }
 
   function renderTitle(config) {
     const card = el("div", "heroCard");
     const titleHeader = el("div", "titleHeader");
+    if (Array.isArray(config.objectives) && config.objectives.length) {
+      appendText(titleHeader, "h1", config.heading);
+      const watch = button(config.startButton, "primary startLessonButton");
+      watch.prepend(icon("", "M6 3v18l15-9z"));
+      card.append(titleHeader, objectiveList(config.objectives), watch);
+      return section("title", config.heading, card);
+    }
     if (config.showLabel !== false) appendText(titleHeader, "div", config.label, "eyebrow sectionLabel");
     appendText(titleHeader, "h1", config.heading);
     if (config.body) appendText(titleHeader, "p", config.body);
@@ -229,7 +212,6 @@
     const actions = el("div", "heroActions");
     actions.appendChild(button(config.startButton, "primary startLessonButton"));
     card.append(titleHeader);
-    if (lessonId === "just-intonation") card.append(triad());
     card.append(titleBody, spacer, actions);
     return section("title", config.label, card);
   }
@@ -624,6 +606,33 @@
     updateMediaControls();
   }
 
+  const deviceTheme = matchMedia("(prefers-color-scheme: dark)");
+  const themeToggle = document.querySelector(".themeToggle");
+
+  function sendTheme(frame) {
+    frame.contentWindow?.postMessage({type: "lesson-theme", theme: document.documentElement.dataset.theme}, location.origin);
+  }
+
+  function applyTheme(theme) {
+    try { theme ??= localStorage.getItem("theme"); } catch {}
+    if (theme !== "light" && theme !== "dark") theme = deviceTheme.matches ? "dark" : "light";
+    document.documentElement.dataset.theme = theme;
+    const dark = theme === "dark";
+    themeToggle.classList.toggle("isDark", dark);
+    themeToggle.setAttribute("aria-pressed", String(dark));
+    themeToggle.title = dark ? "Switch to light theme" : "Switch to dark theme";
+    themeToggle.setAttribute("aria-label", themeToggle.title);
+    shell.querySelectorAll("iframe").forEach(sendTheme);
+  }
+
+  themeToggle.addEventListener("click", () => {
+    const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem("theme", theme); } catch {}
+    applyTheme(theme);
+  });
+  deviceTheme.addEventListener("change", () => applyTheme());
+  applyTheme();
+
   function setFrameActivity(frame, active) {
     try {
       frame.contentWindow?.XenAudio?.setActive(active);
@@ -754,7 +763,10 @@
 
     sections.forEach((section, index) => {
       section.querySelectorAll("iframe").forEach(frame => {
-        frame.addEventListener("load", () => setFrameActivity(frame, index === current));
+        frame.addEventListener("load", () => {
+          sendTheme(frame);
+          setFrameActivity(frame, index === current);
+        });
       });
     });
 
@@ -853,11 +865,13 @@
     readExercises();
     window.addEventListener("pageshow", event => {
       if (event.persisted) {
+        applyTheme();
         readExercises();
         followAddress();
       }
     });
     window.addEventListener("storage", event => {
+      if (event.key === "theme" || event.key === null) applyTheme();
       if (event.key === "nv:progress:tasks:" + lessonId || event.key === null) readExercises();
     });
     updateNavigation();
@@ -867,7 +881,6 @@
   }
 
   async function init() {
-    showMessage("Loading", "Loading lesson content...");
     try {
       const path = lessonPath();
       const response = await fetch(path, { cache: "no-store" });
@@ -885,6 +898,8 @@
     } catch (error) {
       console.error(error);
       showMessage("Lesson error", error instanceof Error ? error.message : "The lesson could not be loaded.");
+    } finally {
+      document.body.classList.add("ready");
     }
   }
 

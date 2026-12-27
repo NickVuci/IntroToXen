@@ -7,8 +7,13 @@
       "label": "Title",
       "showLabel": false,
       "heading": "Just Intonation",
-      "body": "Listen to three pitches whose frequencies are in the ratio 4 : 5 : 6. Then build a scale and write your own music with it.",
-      "startButton": "Watch the lesson"
+      "objectives": [
+        "Explain what a 3∶2 frequency ratio means.",
+        "Build a five-note scale in just intonation.",
+        "Write a melody using your scale.",
+        "Tune a chord to the ratio 4∶5∶6."
+      ],
+      "startButton": "Watch video"
     },
     "animation": {
       "enabled": true,
