@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { startArrival } from './arrival.js';
 import { exampleFor } from './examples.js';
 import { paint, staves } from './glyphs.js';
 const nodes = [
@@ -213,11 +214,11 @@ let glow=texture(128,128,c=>{let g=c.createRadialGradient(64,64,0,64,64,64);[1,.
 // Broad, continuous phase curves drawn behind the entire map.
 const wash=new T.ShaderMaterial({
  depthTest:false,depthWrite:false,
- uniforms:{time:{value:0},turn:{value:0}},
+ uniforms:{time:{value:0},turn:{value:0},light:{value:1}},
  vertexShader:`varying vec2 p;
  void main(){p=position.xy;gl_Position=vec4(p,0.999,1.);}`,
  fragmentShader:`varying vec2 p;
- uniform float time,turn;
+ uniform float time,turn,light;
  float fold(float v){
    float w=mix(3.3,13.,smoothstep(-.08,.08,v));
    return exp(-abs(v)*w)*.72+.28*exp(-abs(v)*1.8);
@@ -232,7 +233,7 @@ const wash=new T.ShaderMaterial({
    col+=mix(vec3(.025,.17,.19),vec3(.08,.105,.23),smoothstep(-1.,.8,x))*fold(a)*(.26+.74*edge);
    col+=mix(vec3(.04,.09,.17),vec3(.17,.10,.24),smoothstep(-1.,.8,x))*fold(-b)*(.26+.74*edge);
    col*=1.-.26*smoothstep(.92,1.4,length(p));
-   gl_FragColor=vec4(col,1.);
+   gl_FragColor=vec4(mix(vec3(.012,.024,.071),col,light),1.);
  }`
 })
 const backdrop=new T.Mesh(new T.PlaneGeometry(2,2),wash)
@@ -485,6 +486,7 @@ function selectLesson(i){
 
 }
 function showPlan(open){
+ if(arrival){endArrival();distance=framing()}
  if(!R && !open)return selectLesson(-1)
  keys.clear();touches.clear();pair=start=null;cancel()
  mode.textContent=open?'3D map':'Lesson map'
@@ -530,6 +532,7 @@ function fly(i,a,b,zoom=1){
  zoomFactor=zoom
 }
 function go(i){
+ endArrival()
  if(!R){active=i;return}
  stopExample()
  if(i!==active){
@@ -557,7 +560,7 @@ window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return
  if(e.code==='Escape')return plan.hidden?$('#home').click():showPlan(false);if(!plan.hidden)return
  if(!/^(Key[WASDQE]|Arrow(Left|Right|Up|Down))$/.test(e.code))return
- e.preventDefault();if(flight)cancel();if(!["KeyW","KeyS"].includes(e.code))resumeOrbit();keys.add(e.code)
+ e.preventDefault();endArrival();if(flight)cancel();if(!["KeyW","KeyS"].includes(e.code))resumeOrbit();keys.add(e.code)
 })
 window.addEventListener('keyup',e=>keys.delete(e.code))
 window.addEventListener('blur',()=>{keys.clear();stick.setScalar(0);touches.clear();pair=start=null;cancel()})
@@ -614,6 +617,7 @@ function web(dt){
 let roaming=false
 const destination=new V()
 function takeControl(){
+ endArrival()
  if(roaming)return
  roaming=true
  destination.copy(eye)
@@ -661,7 +665,7 @@ function resumeOrbit(){
  flight.duration=clamp(.24+Math.abs(flight.turn)*.23+Math.abs(flight.tilt)*.16,.3,1.12)
 }
 
-function step(dt){
+function step(dt,opening){
  let departure=null,blend=0,approach=null
  const target=active<0?origin:items[active].to
  const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
@@ -702,7 +706,8 @@ function step(dt){
  else if(vr)zoomFactor=clamp(zoomFactor*Math.exp(velocity.z*dt*.85),active<0?.15:.41,Math.max(1,retreatLimit/framing()))
  wheel=0
  web(dt);const frame=framing();items.forEach(o=>o.group.position.copy(o.live))
- distance+=(Math.min(frame*zoomFactor,retreatLimit)-distance)*(reduce?1:1-Math.exp(-dt/(pair?.035:.105)))
+ if(opening)distance=opening.distance
+ else distance+=(Math.min(frame*zoomFactor,retreatLimit)-distance)*(reduce?1:1-Math.exp(-dt/(pair?.035:.105)))
  }
  if(roaming){
  if(approach)eye.lerpVectors(approach,destination,blend)
@@ -771,7 +776,7 @@ $('footer').innerHTML=n?lessonLink(n):'<small>Drag to orbit · Pinch to fly · T
 // Raycaster already returns intersections nearest first. Ignore transparent
 // sprite margins so an empty part of a wave cannot block a label behind it.
 function hit(){
- const hits=ray.intersectObjects(targets,false).filter(h=>h.object.visible&&h.object.material.opacity>.23)
+ const hits=ray.intersectObjects(targets,false).filter(h=>h.object.visible&&(arrival||h.object.material.opacity>.23))
  const chosen=hits.find(({object,uv})=>{
   const image=object.material.map.image
   const x=Math.floor(uv.x*image.width),y=Math.floor((1-uv.y)*image.height)
@@ -831,6 +836,7 @@ cv.onpointermove=e=>{
  if(!start)return
  const dx=e.clientX-start.x,dy=e.clientY-start.y
  if((!moving||start.afterPinch)&&Math.hypot(dx,dy)<(start.afterPinch?15:6))return
+ endArrival()
  moving=true
  const dt=Math.max(.004,(e.timeStamp-start.t)/1000),mix=1-Math.exp(-dt/.045)
  if(e.shiftKey){takeControl();travel(destination.clone(),dx,dy,0)}
@@ -867,7 +873,11 @@ cv.onwheel=e=>{
 }
 const preference=matchMedia('(prefers-reduced-motion:reduce)')
 preference.onchange=e=>{reduce=e.matches;vx=vy=0}
-let last=0
+let last=0,arrival=null
+function endArrival(){
+  arrival?.dispose()
+  arrival=null
+}
 if (!R) {
   // The lesson map only needs a 2D canvas. Keep it usable without WebGL.
   mode.remove()
@@ -882,12 +892,21 @@ if (!R) {
   $('#vr').onclick=async()=>{let s=await navigator.xr.requestSession('immersive-vr');R.xr.setReferenceSpaceType('local');await R.xr.setSession(s);vr=true;cancel();cam.rotation.set(0,0,0);go(-1);s.addEventListener('end',()=>{vr=false;cam.position.setScalar(0);go(-1)})}
   for(let i=0;i<2;i++){let c=R.xr.getController(i);rig.add(c);c.add(new T.Line(new T.BufferGeometry().setFromPoints([new V(),new V(0,0,-6)]),new T.LineBasicMaterial({color:0x81fff4})));c.addEventListener('select',()=>{ray.setFromXRController(c);hit()});c.addEventListener('squeeze',()=>go(-1))}
   layout();distance=framing();eye.set(0,0,distance)
-  items.forEach(o=>o.tag.material.opacity=0)
+  if(!reduce && performance.getEntriesByType('navigation')[0]?.type!=='back_forward'){
+    arrival=startArrival(scene)
+  }
   R.setAnimationLoop(t=>drawMap(t,false))
 }
 function drawMap(t,instant){
 if(enteringLesson||(!plan.hidden&&!instant)||community.open)return
-step(Math.min(.1,Math.max(0,t-last)*.001));let f=instant||reduce||vr?1:1-Math.exp(-Math.min(150,t-last)/150);last=t
+const dt=last?clamp((t-last)*.001,0,.1):0
+if(reduce||vr||instant)endArrival()
+const opening=arrival?.update(dt,framing(),cam.aspect)
+if(opening?.done)endArrival()
+const reveal=opening?.reveal??1
+wash.uniforms.light.value=reveal
+step(dt,opening)
+let f=instant||reduce||vr?1:1-Math.exp(-Math.min(150,t-last)/150);last=t
 
 animateExample()
 rig.updateMatrixWorld(true)
@@ -899,9 +918,10 @@ items.forEach((o,i)=>{
  const rel=o.group.position.clone().sub(eye),depth=rel.dot(forward)
  let fade=T.MathUtils.smoothstep(depth,.65*o.radius/Math.min(1,cam.aspect),2.6*o.radius/Math.min(1,cam.aspect))
  const unit=Math.max(.01,depth)*1.019/(vr?880:innerHeight)
- o.ball.material.opacity=fade*(active>=0&&!o.linked&&i!==active?.83:1)
+ o.ball.material.opacity=reveal*fade*(active>=0&&!o.linked&&i!==active?.83:1)
  if(o.staff)o.staff.material.uniforms.opacity.value=o.ball.material.opacity
- o.halo.material.opacity+=f*(fade*o.light*.42-o.halo.material.opacity)
+ if(opening)o.halo.material.opacity=reveal*fade*o.light*.42
+ else o.halo.material.opacity+=f*(fade*o.light*.42-o.halo.material.opacity)
  o.group.scale.setScalar(T.MathUtils.lerp(o.group.scale.x,o.radius,f))
  const tag=o.tag
  if(!o.localFont)o.localFont=o.fontScale
@@ -909,7 +929,7 @@ items.forEach((o,i)=>{
  const height=tag.userData.height*o.localFont/o.group.scale.x
  tag.scale.set(height*tag.userData.aspect,height,1)
  tag.center.set(.5,1+1.12/height)
- tag.material.opacity=o.ball.material.opacity
+ tag.material.opacity=o.ball.material.opacity*(opening?.labels??1)
  const projected=o.group.position.clone().project(cam)
  o.projected=projected
  o.screenRadius=depth>0?o.group.scale.x/unit:0
@@ -928,7 +948,8 @@ edges.forEach(({a,b,line})=>{
  const linked=a===active||b===active
  const opacity=linked ? .66+.09*Math.sin(phase*1.4+a+b)
    : (active<0 ? .22 : .11)+.05*Math.sin(phase*1.1+a+b)
- line.material.opacity+=f*(opacity-line.material.opacity)
+ if(opening)line.material.opacity=opacity*reveal
+ else line.material.opacity+=f*(opacity-line.material.opacity)
  // Inset each end in screen space so links stop at the glyph instead of
  // running through the waves, noteheads and ratio as the camera moves.
  const A=items[a],B=items[b],positions=line.geometry.attributes.position

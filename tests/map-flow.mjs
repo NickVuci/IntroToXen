@@ -41,6 +41,9 @@ try {
   }
 
   await center();
+  assert.equal(await page.locator('footer .begin').getAttribute('aria-label'), 'Begin lesson — Pitch',
+    'the opening flight lets the first tap select a concept');
+  assert.equal(await count(), 0, 'the opening and first selection stay silent');
   await page.keyboard.press('Escape'); // activates #home before Pitch arrives
   await page.waitForTimeout(1100);
   assert.equal(await count(), 0, 'cancelled focus stays silent');
