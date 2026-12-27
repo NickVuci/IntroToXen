@@ -13,7 +13,9 @@ try {
   const page = await browser.newPage({ viewport: { width: 800, height: 600 }, reducedMotion: 'no-preference' });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(process.argv[2]);
+  const response = await page.goto(process.argv[2]);
+  // Check the initial HTML too. A control removed by the bundle can flash before startup.
+  assert.doesNotMatch(await response.text(), /id=["']fallback["']/);
   await page.waitForSelector('body > canvas');
 
   // Keep the real synth and browser clock. Observe the pitches accepted by the scheduler.
@@ -86,6 +88,24 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log('PASS all 21 concepts with reduced motion, 2D selection and JI/MOS cycling');
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type === 'webgl2' ? null : getContext.call(this, type, ...args);
+    };
+  });
+  await page.reload();
+  await page.waitForSelector('#plan:not([hidden])');
+  assert.equal(await page.locator('#topics button').count(), 21);
+  assert.equal(await page.locator('#mode').isVisible(), false);
+  const ji = page.getByRole('button', {name: 'Just Intonation', exact: true});
+  await ji.click();
+  assert.equal(await page.locator('#summary .begin').getAttribute('href'), 'template.html?lesson=lessons/just-intonation.json');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#summary .begin').count(), 0);
+  assert.equal(await page.locator('#plan').isVisible(), true);
+  assert.deepEqual(errors, []);
+  console.log('PASS 2D lesson access without WebGL');
 } finally {
   await browser.close();
 }
