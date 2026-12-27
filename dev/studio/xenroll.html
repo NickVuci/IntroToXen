@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Just Intonation · XenStudio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#111622;color:#fcf4e3;font:14px system-ui,sans-serif}
+header{background:#211d28;border-bottom:1px solid #514350;padding:10px 16px}
+nav,.group{display:flex;align-items:center;gap:10px}
+nav{justify-content:space-between}
+nav:has(#next:not([hidden])) #details{display:none}
+a,button{font:inherit;font-weight:600;text-decoration:none;color:inherit;white-space:nowrap;cursor:pointer}
+button,#next{padding:8px 13px;background:transparent;border:1px solid #705966;border-radius:7px}
+button:disabled{opacity:.55;cursor:wait}
+a:hover,button:hover{color:#ffc39d}
+#action,[aria-pressed=true]{background:#ffca9c;border-color:#ffca9c;color:#321d29}
+#action:hover{background:#ffe0bc}
+#back,#next,#score[data-ready=true]{color:#ffca9c}
+#title{font:600 21px Georgia,serif;margin:0}
+#details{max-width:25vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#cabdbe;font-size:13px}
+#score{font-variant-numeric:tabular-nums;overflow:auto;white-space:nowrap}
+#help{border-radius:50%;padding:3px;width:26px;height:26px}
+#message{color:#ffdcb6;margin:6px 0 0}
+#message:empty,[hidden]{display:none!important}
+#instructions{line-height:1.5;max-width:76ch;margin:10px 0}
+iframe{width:100%;flex:1;min-height:0;border:0;background:#101620}
+header{background:#151c2a;border-color:#364052;max-height:55dvh;overflow:auto}
+button,#next{border-color:#46566b}
+#back,#next,#score[data-ready=true]{color:#f4cf84}
+#action,[aria-pressed=true]{background:#a5dedc;border-color:#a5dedc;color:#101620}
+#help,#back,button,#next{min-width:44px;min-height:44px}
+#help{border:0;font-size:1rem}
+#back,#next{display:inline-flex;align-items:center;justify-content:center}
+#next{float:right;margin:5px 0 2px 8px}
+#message{line-height:1.45}
+@media(max-width:1050px){
+ #details{display:none}
+ header{padding:4px 8px}
+ nav,.group{gap:4px}
+ #score{font-size:13px}
+ #title{font-size:18px;white-space:nowrap}
+ button,#next{padding:7px;font-size:13px}
+ #back span{display:none}
+ #back{font-size:20px}
+ #help{width:44px;height:44px}
+ #instructions{font-size:15px}
+}
+@media(max-width:620px){
+ nav{display:grid;grid-template-columns:1fr auto;gap:0}
+ #score{grid-row:2;grid-column:1/-1;padding:2px 6px 5px;text-overflow:ellipsis;overflow:hidden}
+ #title{font-size:16px}
+ .group{gap:2px}
+ #help{margin-right:2px}
+}
+@media(max-width:374px){
+ #title{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
+ header{padding-inline:4px}
+ .group{gap:4px}
+}
+@media (orientation:landscape) and (max-height:460px) {
+  nav{display:flex;gap:4px}
+  header{padding-block:0}
+  #title{display:none}
+  #score{font-size:12px}
+}
+</style>
+</head>
+<body>
+<header>
+ <nav aria-label="Just Intonation exercise">
+  <div class="group">
+   <a id="back" aria-label="Return to lesson" href="../template.html?lesson=lessons/just-intonation.json&amp;section=exercises">← <span>Lesson</span></a>
+   <h1 id="title">XenStudio</h1><button id="help" aria-label="Exercise instructions" aria-controls="instructions" aria-expanded="false">?</button>
+   <span id="details"></span>
+  </div>
+  <span id="score" aria-live="polite">Opening XenStudio…</span>
+  <div class="group">
+   <button id="drone" aria-pressed="false" disabled>1/1 drone</button>
+   <button id="action" disabled>Export</button>
+  </div>
+ </nav>
+ <p id="instructions" hidden></p>
+ <a id="next" hidden></a>
+ <p id="message" role="status"></p>
+ <a id="fallback" hidden>Open in the original Studio</a>
+</header>
+<iframe title="XenStudio piano roll" id="roll" allow="microphone 'self'"></iframe>
+<script type="module" src="xenroll.js"></script>
+</body>
+</html>

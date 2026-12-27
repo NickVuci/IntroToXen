@@ -1,0 +1,109 @@
+{
+  "title": "Just Intonation",
+  "description": "Simple whole-number ratios used as musical intervals and chords.",
+  "backHref": "index.html",
+  "sections": {
+    "title": {
+      "label": "Title",
+      "showLabel": false,
+      "heading": "Just Intonation",
+      "objectives": [
+        "Explain what a 3∶2 frequency ratio means.",
+        "Build a five-note scale in just intonation.",
+        "Write a melody using your scale.",
+        "Tune a chord to the ratio 4∶5∶6."
+      ],
+      "startButton": "Watch video"
+    },
+    "animation": {
+      "enabled": true,
+      "label": "Animation",
+      "file": "animations/just-intonation.html?v=mobile1",
+      "word": "ratios",
+      "durationMs": 76200,
+      "startButton": "Start animation",
+      "nextButton": "Try the lab"
+    },
+    "lab": {
+      "enabled": true,
+      "label": "Lab",
+      "file": "applets/just-intonation.html?v=mobile1",
+      "prompt": "Try mapping simple ratios onto a scale.",
+      "ariaLabel": "Explore just intonation ratios"
+    },
+    "qa": {
+      "enabled": true,
+      "label": "Q&A",
+      "questionTitle": "Question",
+      "question": "What defines a just-intonation interval?",
+      "choices": [
+        {
+          "text": "Its frequency relationship can be described by a simple whole-number ratio.",
+          "correct": true
+        },
+        {
+          "text": "It always equals one step in 12-EDO.",
+          "correct": false
+        },
+        {
+          "text": "It is generated only by stacked perfect fifths.",
+          "correct": false
+        },
+        {
+          "text": "It ignores octave equivalence.",
+          "correct": false
+        }
+      ]
+    },
+    "exercises": {
+      "enabled": true,
+      "label": "Exercises",
+      "items": [
+        {
+          "kind": "make",
+          "task": "ji-scale",
+          "title": "Make a JI scale",
+          "body": "Choose at least five ratios, including 1/1, or edit a preset. Save your scale to use it in XenStudio.",
+          "criteria": {
+            "minScale": 5
+          },
+          "studio": {
+            "view": "scale"
+          }
+        },
+        {
+          "kind": "make",
+          "task": "ji-melody",
+          "title": "Write a melody in a JI scale",
+          "body": "Write eight or more notes using at least four pitches. Try ending on 1/1 over the drone. Export your melody to finish.",
+          "criteria": {
+            "minMelodyNotes": 8,
+            "minMelodyIntervals": 4
+          },
+          "studio": {
+            "view": "roll",
+            "lane": "melody",
+            "bars": 8,
+            "completeOn": "export"
+          }
+        },
+        {
+          "kind": "find",
+          "task": "ji-chord",
+          "title": "Find a chord in a JI scale",
+          "body": "Stack at least three pitches and save the chord. Try 1/1, 5/4 and 3/2 to hear 4 : 5 : 6 again.",
+          "criteria": {
+            "minChord": 3
+          },
+          "studio": {
+            "view": "roll",
+            "lane": "chords",
+            "bars": 4,
+            "completeOn": "save"
+          }
+        }
+      ]
+    }
+  },
+  "node": "just-intonation"
+}
