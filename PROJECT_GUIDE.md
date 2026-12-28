@@ -68,7 +68,9 @@ Every lesson is built from the JI lesson as its template, is bite-sized and teac
 
 Labs are purpose-built (sliders, drones, Lissajous figures) and need not resemble the Studio; they only share its math and audio. The composition stage is a real Studio project, so a student can open it unchanged in the full Studio. Labs can hand selected discoveries to it.
 
-The JI lab isolates two pitches. Move the upper pitch against the drone and watch the Lissajous figure settle at exact ratios. Scale building, melody writing and chord work belong to Exercises. Each objective links to a video cue, an interval and three questions.
+Write each title-page goal as a short, broad statement of something the learner can explain or do. Choose goals that fit the topic. Keep specific ratios, note counts, examples and completion rules in the activities. The JI goals illustrate the level of detail, and other lessons can use different verbs, subjects and numbers of goals.
+
+The JI lab isolates two pitches. Move the upper pitch against the drone and watch the Lissajous figure settle at exact ratios. Scale building, melody writing, chord building and harmony writing belong to Exercises. Each objective links to a video cue, an interval and three questions.
 
 Saved fragments, scales, chords, temperaments, comma pumps, layouts and compositions can be reused later. Prior work never constrains new work.
 

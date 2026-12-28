@@ -448,7 +448,7 @@ function renderTask(p) {
     const record = progress.tasks(task.lessonId);
     const next = task.all.find(item => record[item.id]?.done !== true);
     state.append(el('span', 'verdict', 'Complete.'));
-    if (task.lessonId === 'just-intonation' && ['ji-melody', 'ji-chord'].includes(next?.id)) {
+    if (task.lessonId === 'just-intonation' && ['ji-melody', 'ji-chord', 'ji-harmony'].includes(next?.id)) {
       const link = el('a', '', next.title);
       link.href = 'xenroll.html?lesson=just-intonation&task=' + next.id;
       link.style.color = 'inherit';

@@ -6,7 +6,7 @@ import { assess, labConfig } from '../shared/xen/lesson-roll.js';
 
 const $ = id => document.getElementById(id);
 const lesson = 'just-intonation', params = new URLSearchParams(location.search);
-const id = params.get('task') || 'ji-lab', lab = id === 'ji-lab', chord = id === 'ji-chord';
+const id = params.get('task') || 'ji-lab', lab = id === 'ji-lab', chord = id === 'ji-chord', harmony = id === 'ji-harmony';
 const progress = createProgress(), frame = $('roll');
 const pendingKey = 'nv:handoff:pending';
 
@@ -43,10 +43,10 @@ async function start() {
   if (!lab) config.saved = localStorage.getItem(key);
   const name = pending ? 'Lab scale' : scale?.name || PRESETS[0].name;
   const info = name + ' · ' + tuning.referenceHz + ' Hz · ' + config.bars + ' bars';
-  $('title').textContent = lab ? 'JI lab' : chord ? 'JI chord' : 'JI melody';
+  $('title').textContent = lab ? 'JI lab' : harmony ? 'JI harmony' : chord ? 'JI chord' : 'JI melody';
   document.title = (task?.title || 'Just Intonation lab') + ' · XenStudio';
   $('details').textContent = info;
-  $('action').textContent = chord ? 'Save chord' : lab ? 'Export project' : 'Export melody';
+  $('action').textContent = harmony ? 'Save harmony' : chord ? 'Save chord' : lab ? 'Export project' : 'Export melody';
   if (lab) {
     $('back').href = $('back').href.replace('section=exercises', 'section=lab');
     $('score').textContent = tuning.scale.length + " degrees from the lab";
@@ -64,11 +64,13 @@ async function start() {
 
   let result, roll;
   function notes(events) {
-    const s = assess(tuning, events, chord), c = task.criteria;
+    const s = assess(tuning, events, chord || harmony), c = task.criteria;
     result = checkSummary(s, c);
     $('score').dataset.ready = result.done;
     const count = (n, target) => n >= target ? n + ' ✓' : n + ' of ' + target;
-    $('score').textContent = chord
+    $('score').textContent = harmony
+      ? count(s.sonorities, c.minSonorities) + ' different combinations'
+      : chord
       ? count(s.chord.length, c.minChord) + ' together · ' + (s.chord.join('  ') || 'Stack notes')
       : count(s.melodyNotes, c.minMelodyNotes) + ' notes · ' + count(s.melodyIntervals, c.minMelodyIntervals) + ' pitches';
     $('message').textContent = '';
@@ -78,7 +80,7 @@ async function start() {
   function save(wav = false) {
     try {
       roll.save(text => {
-        if (!wav && !chord) download(text);
+        if (!wav && !chord && !harmony) download(text);
         if (!lab) localStorage.setItem(key, text);
       });
       if (lab) { $('message').textContent = 'Project exported.'; return; }
@@ -88,8 +90,9 @@ async function start() {
       const complete = progress.allDone(lesson, items.map(item => item.task));
       if (complete && !progress.complete(lesson)) throw Error('Could not update the concept map.');
       $('message').textContent = complete ? 'Just Intonation complete.' : 'Exercise complete.';
-      $('next').textContent = chord ? 'Exercises' : 'Next · Chord →';
-      $('next').href = chord ? $('back').href : 'xenroll.html?lesson=just-intonation&task=ji-chord';
+      const next = items[items.indexOf(task) + 1];
+      $('next').textContent = next ? 'Next · ' + next.point + ' →' : 'Exercises';
+      $('next').href = next ? 'xenroll.html?lesson=just-intonation&task=' + next.task : $('back').href;
       $('next').hidden = false;
     } catch (error) { $('message').textContent = 'Could not save here. ' + error.message; }
   }
@@ -114,6 +117,7 @@ async function start() {
       $('action').onclick = () => save();
     } catch (error) { failure(error); }
   };
-  frame.src = '/XenStudio/?xen-lesson=' + id;
+  // Reuse XenStudio’s polyphonic editor. Each task has its own draft and progress key.
+  frame.src = '/XenStudio/?xen-lesson=' + (harmony ? 'ji-chord' : id);
 }
 start().catch(failure);
