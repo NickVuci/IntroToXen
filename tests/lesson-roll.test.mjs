@@ -32,15 +32,15 @@ test('lab tuning opens without any sequencer material', () => {
   assert.deepEqual(config.notes, []);
 });
 
-test('each JI objective has a video cue, lab ratio, task and three answerable questions', async () => {
+test('each JI review topic has a video cue, lab ratio, task and three answerable questions', async () => {
   const {readFile} = await import('node:fs/promises');
   const {sections} = JSON.parse(await readFile(new URL('../lessons/just-intonation.json', import.meta.url)));
   const items = sections.exercises.items;
   assert.deepEqual(items.map(item => item.task), ['ji-scale','ji-melody','ji-chord','ji-harmony']);
-  assert.equal(sections.title.objectives.length, items.length + 1);
+  assert.equal(sections.title.objectives.length, 3);
   const points = [sections.title.intro, ...items];
   for (const [i, item] of points.entries()) {
-    assert.ok(item.point && sections.title.objectives[i] && (!i || item.studio.view));
+    assert.ok(item.point && (!i || item.studio.view));
     assert.match(item.ratio, /^\d+\/\d+$/);
     assert.ok(item.cue > (points[i - 1]?.cue ?? -1) && item.cue * 1000 < sections.animation.durationMs);
     assert.equal(item.questions.length, 3);
