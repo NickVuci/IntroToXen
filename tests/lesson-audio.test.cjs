@@ -247,3 +247,23 @@ test('of two starts for one drone while resuming, only the newest sounds', async
   assert.equal(started.length, 2);
   assert.equal(started[0].frequency.value, 330);
 });
+
+test('the harmonic voice lets just intervals beat, so a lock can be heard', async () => {
+  const spectra = [];
+  const param = () => ({ value: 0, setValueAtTime() {}, setTargetAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {} });
+  const node = () => ({ gain: param(), frequency: param(), Q: param(), threshold: param(), knee: param(), ratio: param(),
+    attack: param(), release: param(), connect() {}, disconnect() {}, start() {}, stop() {}, setPeriodicWave() {} });
+  class Context {
+    constructor() { this.state = 'running'; this.currentTime = 0; }
+    createPeriodicWave(real, imag) { spectra.push(imag); return {}; }
+  }
+  for (const name of ['Gain', 'WaveShaper', 'DynamicsCompressor', 'BiquadFilter', 'Oscillator']) Context.prototype['create' + name] = node;
+  const window = { AudioContext: Context, dispatchEvent() {} };
+  vm.runInNewContext(source, { window, Event });
+  await window.XenAudio.startDrone({ id: 'root', frequency: 220, voice: 'harmonic' });
+  const [partials] = spectra;
+  // Partial n of the root meets partial d of the upper note at n/d. Both must be loud enough to hear.
+  for (const [n, d] of [[3, 2], [4, 3], [5, 4], [7, 4]]) {
+    assert.ok(partials[n] >= .05 && partials[d] >= .05, `${n}/${d} has partials that meet`);
+  }
+});

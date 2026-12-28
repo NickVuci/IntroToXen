@@ -55,7 +55,7 @@
     "animation": {
       "enabled": true,
       "label": "Animation",
-      "file": "animations/just-intonation.html?v=mobile1",
+      "file": "animations/just-intonation.html?v=interval1",
       "word": "ratios",
       "durationMs": 76200,
       "startButton": "Start animation",
@@ -64,7 +64,7 @@
     "lab": {
       "enabled": true,
       "label": "Lab",
-      "file": "applets/just-intonation.html?v=listen4",
+      "file": "applets/just-intonation.html?v=sound1",
       "prompt": "Slide the pitch and watch the figure settle at a just interval.",
       "ariaLabel": "Explore just intervals with Lissajous figures"
     },
@@ -88,7 +88,7 @@
             "view": "scale"
           },
           "point": "Scale",
-          "cue": 15,
+          "cue": 67,
           "ratio": "5/4",
           "questions": [
             {
@@ -139,7 +139,7 @@
             "completeOn": "export"
           },
           "point": "Melody",
-          "cue": 20,
+          "cue": 15,
           "ratio": "1/1",
           "questions": [
             {

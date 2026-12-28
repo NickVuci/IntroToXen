@@ -407,7 +407,7 @@ function arrangePlan(){
  const bh=Math.min(58,h/(n+1)*.73),pitch=(h-bh-4)/n
  const pts=positions.map(([u,v],i)=>{
   const x=w*u/100,y=2+bh/2+v*pitch
-  const bw=compact&&i<3?w*.16:wide?Math.min(228,w*(i===19?.255:(i===11||i>=14)&&i!==17?.218:.186)):w*([3,5,6,7,8,10].includes(i)?.229:i===14||i===19?.322:.29)
+  const bw=compact&&i<3?w*.16:wide?Math.min(i===19?262:228,w*(i===19?.255:(i===11||i>=14)&&i!==17?.218:.186)):w*([3,5,6,7,8,10].includes(i)?.229:i===14||i===19?.322:.29)
   const btn=buttons[i]
   btn.style.cssText='left:'+x+'px;top:'+y+'px;--width:'+bw+'px;--height:'+bh+'px'
   btn.lastChild.data=((i===19)&&(w<1000||h<650))?'RTT':nodes[i].title
