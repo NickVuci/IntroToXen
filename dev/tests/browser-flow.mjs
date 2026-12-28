@@ -145,6 +145,17 @@ check('ratio tick locks the figure', await lab.locator('.panel.locked #ratioText
 await lab.locator('[data-step="1"]').click();
 check('fine tuning releases the lock', await lab.locator('.panel.locked').count() === 0);
 check('only the interval slider remains', await lab.locator('input').count() === 1);
+await lab.getByRole('button', {name:'Start guide'}).click();
+await lab.locator('.locked #ratioText').filter({hasText:'1/1'}).waitFor();
+check('guide reaches unison with the drone playing', await lab.locator('#audioButton').textContent() === 'Stop drone');
+await lab.getByText('Hear the beats', {exact:true}).waitFor();
+await lab.getByText('+15.7¢ from 1/1', {exact:true}).waitFor();
+check('beat example moves off unison', await lab.locator('.panel.locked').count() === 0);
+await lab.getByText('Lock into unison', {exact:true}).waitFor();
+await lab.locator('.locked #ratioText').filter({hasText:'1/1'}).waitFor();
+await lab.getByRole('button', {name:'Replay'}).waitFor();
+check('guide ends at a pure fifth', await lab.locator('.locked #ratioText').textContent() === '3/2');
+check('guide releases its drone', await lab.locator('#audioButton').textContent() === 'Play drone');
 // --- standalone full workstation, phone width, ivory
 const p2 = await browser.newPage({ viewport: { width: 380, height: 800 }, colorScheme: 'light' });
 p2.on('pageerror', e => errors.push(String(e)));
