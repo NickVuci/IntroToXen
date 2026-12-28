@@ -153,6 +153,14 @@ await lab.getByText('+15.7¢ from 1/1', {exact:true}).waitFor();
 check('beat example moves off unison', await lab.locator('.panel.locked').count() === 0);
 await lab.getByText('Lock into unison', {exact:true}).waitFor();
 await lab.locator('.locked #ratioText').filter({hasText:'1/1'}).waitFor();
+// Poll on animation frames so short-lived patterns on the way up are observed.
+for (const ratio of ['9/8', '5/4', '4/3']) {
+  await page.waitForFunction(ratio => {
+    const lab = document.querySelector('#section-lab iframe').contentDocument;
+    return lab.querySelector('#ratioReadout').textContent.endsWith('from ' + ratio);
+  }, ratio);
+}
+check('guide shows intermediate patterns while rising', await lab.locator('#ratioSlider').inputValue().then(Number) < 702);
 await lab.getByRole('button', {name:'Replay'}).waitFor();
 check('guide ends at a pure fifth', await lab.locator('.locked #ratioText').textContent() === '3/2');
 check('guide releases its drone', await lab.locator('#audioButton').textContent() === 'Play drone');
