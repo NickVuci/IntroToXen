@@ -178,3 +178,5 @@ iframe{display:block;border:0;width:100%;height:100%;color-scheme:dark}
 .review .qaChoice{border-radius:7px;padding:14px}
 .review .qaChoice:disabled{cursor:default;color:inherit;opacity:1}
 .review .qaChoice.incorrect{text-decoration:line-through}
+
+@media(max-width:350px){.appBarTop{gap:6px}.appName{padding-left:6px}}

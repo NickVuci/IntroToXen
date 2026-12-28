@@ -51,15 +51,10 @@ try {
   await page.goBack();
   assert.equal(await section(), 'lab');
   assert.equal(await lab.locator('#audioButton').textContent(),'Play drone');
-  await lab.locator('summary').tap();
-  await lab.locator('#addNoteButton').tap();
-  assert.equal(await lab.locator('.loopCell:visible').count(), 2);
-  await lab.locator('#moreCells').tap();
-  assert.equal(await lab.locator('.loopCell:visible').count(), 8);
-  await lab.locator('#moreCells').tap();
-  await lab.locator('.genMelody').first().tap();
-  await lab.locator('.playCell').first().tap();
-  await lab.locator('.loopCell.playing').waitFor();
+  assert.equal(await lab.locator('.panel.locked').count(), 0);
+  await lab.locator('[data-step="-0.1"]').tap();
+  assert.equal(await lab.locator('.panel.locked #ratioText').textContent(), '3/2');
+  assert.equal(await lab.locator('input').count(), 1);
   await tab('Exercises');
   await resize(320,568);
   const client = await context.newCDPSession(page);
@@ -68,14 +63,16 @@ try {
   }
   await page.waitForFunction(() => document.querySelector('#section-exercises').scrollTop > 15);
   assert.equal(await section(),'exercises');
+  // Let touch momentum settle before tapping the navigation bar.
+  await page.waitForTimeout(900);
   await tab('Quiz');
   await page.locator('.qaChoice').last().tap();
   assert.match(await page.locator('.qaFeedback').innerText(),/Try again/);
-  await page.locator('.qaChoice').first().tap();
+  await page.locator('.qaChoice').nth(1).tap();
   assert.match(await page.locator('.qaFeedback').innerText(),/Correct/);
   await tab('Exercises');
   assert.ok(await page.locator('#section-exercises').evaluate(el => el.scrollTop > 0));
-  console.log('Passed touch navigation, playback, fine tuning, loop generation, scrolling, Back and quiz');
+  console.log('Passed touch navigation, playback, fine tuning, ratio locking, scrolling, Back and quiz');
   for (const [w,h] of sizes) {
     await resize(w,h);
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))));

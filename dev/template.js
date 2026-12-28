@@ -180,7 +180,8 @@
     lab.onclick = () => {
       jump("lab");
       const frame = document.querySelector("#section-lab iframe");
-      frame.contentWindow.postMessage({type:"ji-point", task:point.task}, location.origin);
+      frame.dataset.ratio = point.ratio;
+      frame.contentWindow.postMessage({type:"ji-point", ratio:point.ratio}, location.origin);
     };
     return lab;
   }
@@ -375,6 +376,7 @@
       const frame = el("iframe", "appletFrame embedFrame");
       frame.src = asText(config.file);
       frame.title = asText(config.label, defaults.lab.label);
+      if (lessonId === "just-intonation") frame.style.colorScheme = "inherit";
       frame.loading = "eager";
       frame.allow = "autoplay";
       content = frame;
@@ -876,6 +878,7 @@
       section.querySelectorAll("iframe").forEach(frame => {
         frame.addEventListener("load", () => {
           sendTheme(frame);
+          if (frame.dataset.ratio) frame.contentWindow.postMessage({type:"ji-point", ratio:frame.dataset.ratio}, location.origin);
           setFrameActivity(frame, index === current);
         });
       });
