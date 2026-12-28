@@ -142,17 +142,12 @@
   function objectiveList(objectives) {
     const list = el("fieldset", "objectives");
     appendText(list, "legend", "By the end of this lesson, you’ll be able to");
-    for (const [index, objective] of objectives.entries()) {
+    for (const objective of objectives) {
       const row = el("label");
       const box = el("input");
       box.type = "checkbox";
       row.append(box, el("span", "", objective));
-      const point = points[index];
-      if (point) {
-        const group = el("div", "pointRow");
-        group.append(row, cueButton(point), labButton(point));
-        list.append(group);
-      } else list.appendChild(row);
+      list.appendChild(row);
     }
     return list;
   }

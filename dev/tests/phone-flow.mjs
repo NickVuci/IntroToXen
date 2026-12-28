@@ -30,7 +30,8 @@ try {
   await page.waitForSelector('#section-title.active');
   assert.equal(await page.locator('#section-title h1').textContent(), 'Just Intonation');
   const goals = page.locator('.objectives input');
-  assert.equal(await goals.count(), 5);
+  assert.equal(await goals.count(), 3);
+  assert.equal(await page.locator('#section-title .cue').count(), 0);
   await goals.first().tap();
   assert.ok(await goals.first().isChecked());
   assert.equal(await page.locator('.exerciseItem input:checked').count(), 0);
