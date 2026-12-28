@@ -131,14 +131,14 @@ await Promise.all([page.waitForURL('**task=ji-scale'), page.locator('.exerciseOp
 await page.waitForSelector('#palette button');
 check('scale exercise reopens the saved scale', (await page.inputValue('#scaleName')) === 'Septimal Ptolemy' && (await page.textContent('#scaleMeta')).startsWith('7 notes') && (await page.textContent('#taskState')).startsWith('Complete.'));
 
-// --- lab inside the lesson -> full workstation
-await page.goto(`${base}/template.html?lesson=lessons/just-intonation.json&section=lab`); await page.waitForTimeout(1600);
+// --- interval lab
+await page.goto(`${base}/template.html?lesson=lessons/just-intonation.json&section=lab`);
 const lab = page.frameLocator('.sectionLayer.active iframe');
-await lab.locator('[data-task="ji-melody"]').click(); await lab.locator('#addNoteButton').click();
-await Promise.all([page.waitForURL('**/studio/xenroll.html?lesson=just-intonation'), lab.locator('#sendButton').click()]);
-await ready();
-check('lab opens XenStudio with the scale', (await page.textContent("#instructions")).includes("1/1  3/2"));
-check('lab link returns to lab', (await page.getAttribute('#back', 'href')).endsWith('section=lab'));
+await lab.getByRole('button', {name:'Choose Major third, 5/4'}).click();
+check('ratio tick locks the figure', await lab.locator('.panel.locked #ratioText').textContent() === '5/4');
+await lab.locator('[data-step="1"]').click();
+check('fine tuning releases the lock', await lab.locator('.panel.locked').count() === 0);
+check('only the interval slider remains', await lab.locator('input').count() === 1);
 // --- standalone full workstation, phone width, ivory
 const p2 = await browser.newPage({ viewport: { width: 380, height: 800 }, colorScheme: 'light' });
 p2.on('pageerror', e => errors.push(String(e)));
