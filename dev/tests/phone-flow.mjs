@@ -43,6 +43,12 @@ try {
   const time = await page.locator('.animationTimeline').inputValue();
   await tab('Lab');
   assert.equal(await lab.locator('#hint').evaluate(el => getComputedStyle(el).userSelect), 'none');
+  assert.equal(await lab.locator('.panel').evaluate(panel => {
+    // Neither sound may sit on top of the figure, which is a square in the middle of the canvas.
+    const canvas = panel.querySelector('canvas').getBoundingClientRect(), box = panel.querySelector('.timbre').getBoundingClientRect();
+    const half = Math.min(canvas.width, canvas.height) * .45, x = canvas.left + canvas.width / 2, y = canvas.top + canvas.height / 2;
+    return box.left < x + half && box.right > x - half && box.top < y + half && box.bottom > y - half;
+  }), false, 'the sound switch is clear of the figure');
   await lab.locator('#listen').tap();
   await lab.getByText('Stop drone',{exact:true}).waitFor();
   assert.equal(await lab.locator('#topic').textContent(), 'Hear the beats');
@@ -84,10 +90,17 @@ try {
   // Let touch momentum settle before tapping the navigation bar.
   await page.waitForTimeout(900);
   await tab('Quiz');
+  const places = () => page.locator('.review').evaluate(box => {
+    const top = box.getBoundingClientRect().top;
+    return [...box.querySelectorAll('h2, .qaChoice')].map(el => Math.round(el.getBoundingClientRect().top - top));
+  });
+  const before = await places();
   await page.locator('.qaChoice').last().tap();
   assert.match(await page.locator('.qaFeedback').innerText(),/Try again/);
+  assert.deepEqual(await places(), before, 'a wrong answer moves nothing');
   await page.locator('.qaChoice').nth(1).tap();
   assert.match(await page.locator('.qaFeedback').innerText(),/Correct/);
+  assert.deepEqual(await places(), before, 'the right answer moves nothing');
   await tab('Exercises');
   assert.ok(await page.locator('#section-exercises').evaluate(el => el.scrollTop > 0));
   console.log('Passed touch navigation, playback, fine tuning, ratio locking, scrolling, Back and quiz');
@@ -104,6 +117,9 @@ try {
     }));
     assert.deepEqual(layout, {tabs:true,panels:[],text:16}, w+' × '+h);
     await fits('Lab '+w, lab);
+    for (const ratio of ['1/1','5/4','4/3','3/2','2/1']) {
+      assert.equal(await lab.locator('.tick:not(.hidden)').filter({hasText:new RegExp('^'+ratio+'$')}).count(), 1, ratio+' is on the ruler at '+w);
+    }
     await fits('Lesson '+w);
   }
   console.log('Passed portrait and landscape layouts',sizes);
@@ -130,7 +146,7 @@ try {
   await roll.locator('#exit-focus').tap();
   await page.locator('#back').tap();
   await page.waitForSelector('#section-exercises.active');
-  assert.equal(await page.locator('.taskCount').innerText(),'1 of 3 done');
+  assert.equal(await page.locator('.taskCount').innerText(),'1 of 4 done');
   assert.deepEqual(errors,[]);
   console.log('Passed scale save, phone XenStudio, focus, rotation and progress on return');
 } finally { await browser.close(); }

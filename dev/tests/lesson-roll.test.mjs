@@ -39,10 +39,12 @@ test('each JI review topic has a video cue, lab ratio, task and three answerable
   assert.deepEqual(items.map(item => item.task), ['ji-scale','ji-melody','ji-chord','ji-harmony']);
   assert.equal(sections.title.objectives.length, 3);
   const points = [sections.title.intro, ...items];
+  // Each topic opens the part of the video that shows it. The topics need not follow the video's order.
+  assert.equal(new Set(points.map(item => item.cue)).size, points.length);
   for (const [i, item] of points.entries()) {
     assert.ok(item.point && (!i || item.studio.view));
     assert.match(item.ratio, /^\d+\/\d+$/);
-    assert.ok(item.cue > (points[i - 1]?.cue ?? -1) && item.cue * 1000 < sections.animation.durationMs);
+    assert.ok(item.cue >= 0 && item.cue * 1000 < sections.animation.durationMs);
     assert.equal(item.questions.length, 3);
     for (const q of item.questions) {
       assert.ok(q.prompt && q.why && q.answers[q.correct]);

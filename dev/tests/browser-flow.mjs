@@ -145,6 +145,28 @@ check('ratio tick locks the figure', await lab.locator('.panel.locked #ratioText
 await lab.locator('[data-step="1"]').click();
 check('fine tuning releases the lock', await lab.locator('.panel.locked').count() === 0);
 check('only the interval slider remains', await lab.locator('input').count() === 1);
+check('intervals off the ruler have names too', await lab.locator('#ratioSlider').evaluate(slider => {
+  slider.value = 582.5; slider.dispatchEvent(new Event('input'));
+  return slider.ownerDocument.getElementById('ratioReadout').textContent;
+}) === 'Septimal tritone');
+// --- the sound switch
+const pressed = () => lab.locator('[data-timbre][aria-pressed="true"]').textContent();
+const labFrame = page.frames().find(frame => frame.url().includes('applets/just-intonation'));
+await labFrame.evaluate(() => {
+  window.voices = [];
+  const start = XenAudio.startDrone;
+  XenAudio.startDrone = options => { voices.push(options.voice); return start(options); };
+});
+check('the lab opens with the harmonic sound', await pressed() === 'Harmonic', await pressed());
+await lab.locator('#audioButton').click();
+await lab.getByText('Stop drone', {exact:true}).waitFor();
+await lab.locator('[data-timbre=sine]').click();
+await labFrame.waitForFunction(() => voices.length === 4);
+check('switching sounds changes both notes and keeps playing', await labFrame.evaluate(() => voices.join()) === 'harmonic,harmonic,drone,drone' &&
+  await lab.locator('#audioButton').textContent() === 'Stop drone', await labFrame.evaluate(() => voices.join()));
+await page.reload();
+check('the lab remembers the chosen sound', await pressed() === 'Sine', await pressed());
+await lab.locator('[data-timbre=harmonic]').click();
 await lab.getByRole('button', {name:'Start guide'}).click();
 for (const [ratio, start, end] of [['1/1', 15.7, 0], ['2/1', 1192.1, 1200], ['3/2', 707.2, 702]]) {
   await lab.locator('#ratioReadout').filter({hasText:'from ' + ratio}).waitFor();

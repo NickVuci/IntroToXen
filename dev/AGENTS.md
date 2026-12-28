@@ -13,6 +13,8 @@ Plain HTML, CSS and JavaScript, with no build step and no framework.
 
 - **Maths** comes from XenCore's published library, only through `shared/xen/`. Nothing here keeps its own
   copy or works out tuning maths itself.
+- **Interval names** for the 15-odd-limit come from `shared/xen/names.js`, so the lab, the Library and the
+  ear trainer always agree.
 - **Sound** comes from `audio/synth.js`, until lessons move to XenSound.
 - **The Studio** is framed at `/XenStudio/?xen-lesson=<id>` by `studio/xenroll.html`. Fix the Studio in
   [XenStudio](https://github.com/NickVuci/XenStudio), not here.

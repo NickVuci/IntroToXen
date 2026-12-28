@@ -154,6 +154,19 @@
       filterFrequency: 2000,
       gain: 0.05
     },
+    // Eight partials, falling away gently. When a just interval is slightly out of tune, two of
+    // them almost meet and beat, so you can hear it lock. Shared by the Library and the JI lab.
+    harmonic: {
+      harmonics: [1, 0.55, 0.32, 0.2, 0.13, 0.08, 0.05, 0.03],
+      colorWaveform: "triangle",
+      colorGain: 0,
+      attack: 0.03,
+      decay: 0,
+      sustain: 1,
+      release: 0.25,
+      filterFrequency: 20000,
+      gain: 0.1
+    },
     drone: {
       waveform: "sine",
       colorWaveform: "triangle",

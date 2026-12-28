@@ -6,6 +6,9 @@
   <title>Just Intonation Lab · Nick Vuci</title>
 
   <link rel="stylesheet" href="../shared/nv.css">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" media="print" onload="this.media='all'"
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&amp;family=Montserrat:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" />
   <script>
     if (parent === window) document.documentElement.classList.add("standalone");
   </script>
@@ -18,15 +21,39 @@
       gap:clamp(4px,1.4vh,14px);
     }
     canvas {display:block;width:100%;height:100%;min-height:0}
+    /* Placed by hand so the sound switch can share a row without moving anything. */
+    .guide {grid-row:1}
+    canvas {grid-row:2}
+    .readout {grid-row:3}
+    .tuning {grid-row:4}
+    .adjust {grid-row:5}
+    .guide,canvas,.readout,.tuning,.adjust {grid-column:1}
     .readout,.adjust {display:flex;align-items:center;justify-content:center;gap:clamp(5px,2vw,16px)}
     .readout {color:var(--ink-muted);font:500 clamp(13px,2vw,16px) system-ui;font-variant-numeric:tabular-nums}
-    #ratioText {color:var(--blue);font:600 clamp(24px,5vw,36px)/1.15 var(--font-display)}
+    /* Even, equal-width figures, so the readout holds still while the pitch glides. */
+    #ratioText {color:var(--blue);font:600 clamp(24px,5vw,36px)/1.15 var(--font-display);font-variant-numeric:lining-nums tabular-nums}
     .locked #ratioText {color:var(--gold-ink)}
     #ratioReadout {text-align:center}
     #centsText {white-space:nowrap}
     .adjust button {min-height:44px;padding:6px 10px;font:600 14px system-ui;letter-spacing:0}
     #audioButton {background:var(--blue);color:var(--on-blue);border-color:var(--blue);min-width:110px}
     #audioButton.playing {background:var(--blue-soft);color:var(--blue)}
+    /* Beside the pitch buttons where there is room, below them on a phone. */
+    .timbre {
+      grid-row:5;grid-column:1;justify-self:end;align-self:center;display:flex;
+      border:1px solid var(--ink-muted);border-radius:var(--radius-sm);
+    }
+    .timbre button {min-height:40px;padding:4px 11px;border:0;background:none;color:var(--ink-muted);font:600 13px system-ui;letter-spacing:0}
+    .timbre button[aria-pressed=true] {background:color-mix(in srgb,var(--blue) 28%,transparent);color:var(--ink)}
+    @media(max-width:660px){
+      .timbre {grid-row:6;justify-self:center}
+      .timbre button {min-height:34px;min-width:88px}
+    }
+    /* Too short for another row. Stack the switch beside the figure instead. */
+    @media(max-width:660px) and (max-height:510px){
+      .timbre {grid-row:2;justify-self:end;flex-direction:column}
+      .timbre button {min-height:30px;min-width:0;padding:2px 4px;font-size:12px}
+    }
     .tuning {min-width:0}
     #ratioSlider {display:block;width:100%;height:36px;margin:0;appearance:none;background:transparent;cursor:pointer;touch-action:pan-y}
     #ratioSlider::-webkit-slider-runnable-track {height:3px;background:var(--ink-muted);border-radius:3px}
@@ -42,6 +69,9 @@
     .ticks .tick.active {color:var(--gold-ink);font-weight:700}
     .ticks .tick:hover {color:var(--blue)}
     .tick.hidden {visibility:hidden}
+    /* 5/4 and 4/3 sit about 30px apart on an upright phone. */
+    @media(max-width:560px){.ticks .tick {min-width:26px;padding:0;font-size:13px}}
+    @media(max-width:350px){.ticks .tick {min-width:23px;font-size:12px}}
     @media(max-width:420px){
       .adjust {gap:4px}
       .adjust button {padding-inline:2px;flex:1;font-size:13px}
@@ -64,7 +94,7 @@
       width:min(100%,650px);margin:auto;position:relative;padding-bottom:10px;
     }
     #caption {align-self:start}
-    #topic {display:block;font:600 clamp(22px,3.5vw,29px)/1.1 var(--font-display);color:var(--burgundy-ink);margin-bottom:5px}
+    #topic {display:block;font:600 clamp(22px,3.5vw,29px)/1.1 var(--font-display);font-variant-numeric:lining-nums;color:var(--burgundy-ink);margin-bottom:5px}
     #hint {display:block;font:400 15px/1.38 system-ui;color:var(--ink);min-height:2.76em;text-wrap:pretty}
     #listen {
       display:flex;gap:8px;align-items:center;justify-content:center;min-height:44px;width:122px;
@@ -82,13 +112,17 @@
     @media(max-width:560px) {
       .guide{gap:8px}
       #listen{width:103px;font-size:13px;gap:6px}
-      #hint{font-size:14px;min-height:5.52em}
+      #hint{font-size:14px;min-height:4.14em}
     }
     @media(max-width:365px) {
       #listen{width:94px;font-size:12px}
       #hint{font-size:13px}
       #topic{font-size:20px}
+      /* Room for the longest interval names, which wrap here. */
+      .readout{min-height:34px}
     }
+    /* The longest captions take a fourth line here. */
+    @media(max-width:350px) {#hint{min-height:5.52em}}
     @media(max-height:350px){
       .guide{grid-column:1;grid-row:1;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:0 6px 4px 0}
       #topic{font-size:19px;margin:0}
@@ -96,7 +130,10 @@
       #listen{font-size:13px;min-height:34px;width:108px}
       canvas{grid-column:2;grid-row:1}
       .tuning{grid-row:2}
+      .timbre{grid-column:2;grid-row:1;justify-self:end;flex-direction:column}
+      .timbre button{min-height:30px;padding:2px 6px;font-size:12px}
     }
+    @media(max-height:350px) and (max-width:620px){.readout{gap:4px;font-size:12px}}
   </style>
   <link rel="stylesheet" href="../shared/lesson-touch.css">
 </head>
@@ -130,40 +167,28 @@
       <button data-step="0.1">+0.1¢</button>
       <button data-step="1">+1¢</button>
     </div>
+    <div class="timbre" role="group" aria-label="Sound of both notes">
+      <button data-timbre="harmonic">Harmonic</button>
+      <button data-timbre="sine">Sine</button>
+    </div>
     <span class="srOnly" id="statusText" role="status"></span>
   </main>
-  <script src="../audio/synth.js"></script>
+  <script src="../audio/synth.js?v=harmonic1"></script>
   <script type="module">
     import * as J from "../shared/xen/ji.js"; // shared interval math
     import { intervalRatio } from "../shared/xen/tuning.js";
-    const intervals = [
-      { ratio: "1/1", name: "Unison", value: 1 },
-      { ratio: "16/15", name: "Minor second", value: 16 / 15 },
-      { ratio: "9/8", name: "Major second", value: 9 / 8 },
-      { ratio: "7/6", name: "Septimal minor third", value: 7 / 6 },
-      { ratio: "6/5", name: "Minor third", value: 6 / 5 },
-      { ratio: "5/4", name: "Major third", value: 5 / 4 },
-      { ratio: "4/3", name: "Perfect fourth", value: 4 / 3 },
-      { ratio: "11/8", name: "Undecimal semi-augmented fourth", value: 11 / 8 },
-      { ratio: "10/7", name: "Septimal tritone", value: 10 / 7 },
-      { ratio: "3/2", name: "Perfect fifth", value: 3 / 2 },
-      { ratio: "8/5", name: "Minor sixth", value: 8 / 5 },
-      { ratio: "5/3", name: "Major sixth", value: 5 / 3 },
-      { ratio: "7/4", name: "Harmonic seventh", value: 7 / 4 },
-      { ratio: "15/8", name: "Major seventh", value: 15 / 8 },
-      { ratio: "2/1", name: "Octave", value: 2 }
-    ].map(item => ({ ...item, cents: J.cents(...item.ratio.split("/").map(Number)), exact: true }));
-
+    import { intervalTitle } from "../shared/xen/names.js";
     // Every 15-odd-limit ratio from 1/1 to 2/1, built exactly from odd numbers up to 15.
     const ODD_LIMIT = 15;
     const LOCK_CENTS = 0.05; // locked only when the slider sits on the ratio (to the nearest 0.1 cent)
     const SNAP_CENTS = 5;    // dragging with the mouse or finger snaps onto a ratio this close
     const FINE_STEP = 0.1, COARSE_STEP = 1, PAGE_STEP = 10;
     let lastFrameTime = performance.now();
-    const lockTargets = [...J.oddLimitIntervals(ODD_LIMIT), { n: 2, d: 1, key: "2/1", cents: 1200 }].map(({ n, d, key, cents }) => {
-      const named = intervals.find(item => item.ratio === key);
-      return { ratio: key, n, d, value: n / d, cents, name: named ? named.name : key, exact: true };
-    });
+    const lockTargets = [...J.oddLimitIntervals(ODD_LIMIT), { n: 2, d: 1, key: "2/1", cents: 1200 }]
+      .map(({ n, d, key, cents }) => ({ ratio: key, n, d, value: n / d, cents, name: intervalTitle(key), exact: true }));
+    // The ratios marked on the ruler.
+    const intervals = ["1/1", "16/15", "9/8", "7/6", "6/5", "5/4", "4/3", "11/8", "10/7", "3/2", "8/5", "5/3", "7/4", "15/8", "2/1"]
+      .map(ratio => lockTargets.find(item => item.ratio === ratio));
 
     const audioButton = document.getElementById("audioButton");
     const slider = document.getElementById("ratioSlider");
@@ -209,24 +234,40 @@
       return XenAudio.resume();
     }
 
+    // With overtones, a ratio that is slightly out beats and the beating stops as it locks.
+    // The sine drone has almost none, so only the unison beats.
+    const timbres = {
+      harmonic: {
+        voice: "harmonic", root: 0.1, upper: 0.085,
+        about: ["Harmonic sound", "Both notes carry overtones. Close to a ratio, two of them almost meet and you hear them beat."],
+        yourTurn: "Try 5/4 with the drone on. Nudge it up until it beats, then back until the beating stops."
+      },
+      sine: {
+        voice: "drone", root: 0.12, upper: 0.1,
+        about: ["Sine sound", "Each note is close to a pure tone, with almost no overtones. Only the unison beats."],
+        yourTurn: "Try 5/4. Nudge it up a cent, then bring it back and watch the pattern settle."
+      }
+    };
+    const TIMBRE_KEY = "nv:ji-lab:timbre";
+    let timbre = "harmonic";
+    try { if (localStorage.getItem(TIMBRE_KEY) === "sine") timbre = "sine"; } catch {}
+
+    function droneVoices() {
+      const { voice, root, upper } = timbres[timbre];
+      return [
+        { id: "ji-root", frequency: ROOT_HZ, gain: root, voice },
+        { id: "ji-upper", frequency: ROOT_HZ * currentRatio(), gain: upper, voice }
+      ];
+    }
+
     let audioGeneration = 0;
     async function startDrone() {
       const generation = audioGeneration;
       if (!(await resumeAudio())) return;
-      if (generation !== audioGeneration) return;
-      await XenAudio.startDrone({
-        id: "ji-root",
-        frequency: ROOT_HZ,
-        gain: 0.12,
-        voice: "drone"
-      });
-      if (generation !== audioGeneration) return;
-      await XenAudio.startDrone({
-        id: "ji-upper",
-        frequency: ROOT_HZ * currentRatio(),
-        gain: 0.1,
-        voice: "drone"
-      });
+      for (const note of [0, 1]) {
+        if (generation !== audioGeneration) return;
+        await XenAudio.startDrone(droneVoices()[note]);
+      }
       if (generation !== audioGeneration) return;
       playingDrone = true;
       audioButton.textContent = "Stop drone";
@@ -245,18 +286,7 @@
 
     function updateDroneFrequency(jump = false) {
       if (!playingDrone || !window.XenAudio) return;
-      XenAudio.updateDrone({
-        id: "ji-root",
-        frequency: ROOT_HZ,
-        gain: 0.12,
-        rampTime: 0.015
-      });
-      XenAudio.updateDrone({
-        id: "ji-upper",
-        frequency: ROOT_HZ * currentRatio(),
-        gain: 0.1,
-        rampTime: jump ? 0.002 : 0.015
-      });
+      for (const note of droneVoices()) XenAudio.updateDrone({ ...note, rampTime: jump ? 0.002 : 0.015 });
     }
 
     function layoutIntervalTicks() {
@@ -275,7 +305,7 @@
       const shown = [];
       [...all].sort((a, b) => complexity(a) - complexity(b)).forEach(tick => {
         const r = tick.getBoundingClientRect();
-        const clash = shown.some(o => r.left < o.right + 4 && o.left < r.right + 4);
+        const clash = shown.some(o => r.left < o.right + 2 && o.left < r.right + 2);
         if (clash) tick.classList.add("hidden");
         else shown.push(r);
       });
@@ -518,7 +548,7 @@
       replay = finished;
       progress.hidden = target.hidden = true;
       guideButton(finished ? "Replay" : "Start guide");
-      if (finished) showCaption("Your turn", "Try 5/4. Nudge it up a cent, then bring it back and watch the pattern settle.");
+      if (finished) showCaption("Your turn", timbres[timbre].yourTurn);
       else showCaption(...intro);
       if (stop) stopDrone();
       requestDrawing();
@@ -553,6 +583,27 @@
       catch { stopDrone(); statusText.classList.remove("srOnly"); statusText.textContent = "Could not play audio."; }
       finally { audioButton.disabled = false; }
     }
+
+    const timbreButtons = document.querySelectorAll("[data-timbre]");
+    function markTimbre() {
+      timbreButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.timbre === timbre)));
+    }
+    timbreButtons.forEach(button => button.addEventListener("click", () => {
+      if (button.dataset.timbre === timbre || audioButton.disabled) return;
+      timbre = button.dataset.timbre;
+      try { localStorage.setItem(TIMBRE_KEY, timbre); } catch {}
+      markTimbre();
+      // The guide keeps its own captions, so both sounds can be compared while it runs.
+      if (!tour) showCaption(...timbres[timbre].about);
+      if (playingDrone) {
+        // Fade the old pair out under the new one at the same pitches.
+        XenAudio.stopDrone("ji-root", 0.045);
+        XenAudio.stopDrone("ji-upper", 0.045);
+        playingDrone = false;
+        play();
+      }
+    }));
+    markTimbre();
 
     listen.onclick = async () => {
       if (tour && !tour.paused) {
