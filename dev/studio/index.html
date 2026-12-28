@@ -8,7 +8,7 @@
     // Preserve bookmarked exercise links and direct access to older projects.
     const route = new URLSearchParams(location.search);
     if (route.get('lesson') === 'just-intonation' && !route.has('project') && !route.has('classic')
-        && [null, 'ji-melody', 'ji-chord'].includes(route.get('task'))) {
+        && [null, 'ji-melody', 'ji-chord', 'ji-harmony'].includes(route.get('task'))) {
       document.documentElement.setAttribute("data-redirect", "");
       location.replace('xenroll.html' + location.search);
     }

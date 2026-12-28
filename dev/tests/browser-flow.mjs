@@ -23,7 +23,7 @@ const download = async click => { const [d] = await Promise.all([page.waitForEve
 await page.goto(`${base}/template.html?lesson=lessons/just-intonation.json&section=exercises`);
 await page.waitForSelector('.exerciseOpen', { state: 'attached' }); await page.waitForTimeout(1500);
 check('?section=exercises opens the Exercises section', await page.evaluate(() => document.querySelector('.sectionLayer.active').dataset.sectionType) === 'exercises');
-check('exercises in the new order with their own links', JSON.stringify(await page.locator('.exerciseOpen').allTextContents()) === JSON.stringify(['Open the scale builder', 'Open XenStudio', 'Open XenStudio']));
+check('exercises in the new order with their own links', JSON.stringify(await page.locator('.exerciseOpen').allTextContents()) === JSON.stringify(['Open the scale builder', 'Open XenStudio', 'Open XenStudio', 'Open XenStudio']));
 await Promise.all([page.waitForURL('**/studio/index.html?lesson=just-intonation&task=ji-scale'), page.locator('.exerciseOpen').first().click()]);
 await page.waitForSelector('#palette button');
 
@@ -60,7 +60,7 @@ check('back link appears', await page.locator('#taskBack').evaluate(n => getComp
 await page.screenshot({ path: `${shots}/scale-complete.png` });
 await Promise.all([page.waitForURL('**/template.html**'), page.click('#taskBack')]);
 await page.waitForSelector('.exerciseOpen', { state: 'attached' }); await page.waitForTimeout(1500);
-check('back in the lesson on Exercises with the first ticked', JSON.stringify(await ticks()) === '[true,false,false]' && await page.evaluate(() => document.querySelector('.sectionLayer.active').dataset.sectionType) === 'exercises');
+check('back in the lesson on Exercises with the first ticked', JSON.stringify(await ticks()) === '[true,false,false,false]' && await page.evaluate(() => document.querySelector('.sectionLayer.active').dataset.sectionType) === 'exercises');
 
 // --- melody and chord in the actual workstation
 const roll = page.frameLocator('#roll');
@@ -110,7 +110,7 @@ check('melody exercise complete', await page.isVisible('#next'), await page.text
 await page.reload(); await ready();
 check('saved melody reopens', await roll.locator('[data-event-id]').count() === 8 && await page.getAttribute('#score', 'data-ready') === 'true');
 await page.click('#back'); await page.waitForSelector('.exerciseOpen', { state: 'attached' }); await page.waitForTimeout(1500);
-check('two ticked after the melody', JSON.stringify(await ticks()) === '[true,true,false]');
+check('two ticked after the melody', JSON.stringify(await ticks()) === '[true,true,false,false]');
 await Promise.all([page.waitForURL('**task=ji-chord'), page.locator('.exerciseOpen').nth(2).click()]);
 await ready();
 check('chord exercise: 4 bars, Save', (await page.textContent('#details')).includes('4 bars') && (await page.textContent('#action')) === 'Save chord');
@@ -120,10 +120,16 @@ check('a dyad cannot complete the exercise', (await page.textContent('#message')
 await draw('3/2', .2);
 check('triad labels', (await page.textContent('#score')).includes('1/1  5/4  3/2'), await page.textContent('#score'));
 await page.click('#action');
-check('saving the chord completes the lesson', (await page.textContent('#message')) === 'Just Intonation complete.', await page.textContent('#message'));
+check('chord leads to harmony', (await page.getAttribute('#next','href')).endsWith('task=ji-harmony'));
+await page.click('#next'); await ready();
+await draw('1/1', .2); await draw('5/4', .2);
+check('one combination is a draft', await page.getAttribute('#score','data-ready') === 'false');
+await draw('1/1', .5); await draw('3/2', .5);
+await page.click('#action');
+check('saving the harmony completes the lesson', (await page.textContent('#message')) === 'Just Intonation complete.', await page.textContent('#message'));
 check('concept recorded as complete for the map', await page.evaluate(() => localStorage.getItem('intro-to-xen-map-progress')) === '["just-intonation"]');
 await page.click('#back'); await page.waitForSelector('.exerciseOpen', { state: 'attached' }); await page.waitForTimeout(1500);
-check('lesson shows all ticked and Complete.', JSON.stringify(await ticks()) === '[true,true,true]' && (await page.textContent('.exerciseVerdict')) === 'Complete.');
+check('lesson shows all ticked and Complete.', JSON.stringify(await ticks()) === '[true,true,true,true]' && (await page.textContent('.exerciseVerdict')) === 'Complete.');
 await page.screenshot({ path: `${shots}/lesson-exercises2.png` });
 
 // --- returning to the scale exercise reopens the saved scale

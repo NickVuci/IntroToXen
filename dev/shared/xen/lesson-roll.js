@@ -1,6 +1,6 @@
 import { projectFromHandoff } from './handoff.js';
 import { intervalRatio, pitchHz, pitchInterval } from './tuning.js';
-import { trackOf } from './project.js';
+import { trackOf, simultaneousPitches } from './project.js';
 
 export function labConfig(payload) {
   if (payload.source?.id !== 'just-intonation') throw Error('This music belongs to a different lab.');
@@ -29,18 +29,9 @@ export function assess(tuning, events, chord) {
     const key = equaveOffset * steps.length + degree;
     if (!pitches.has(key)) pitches.set(key, pitchInterval(tuning, { degree, equaveOffset }));
     count++;
-    if (chord) edges.push([start, 1, key], [start + duration, -1, key]);
+    if (chord && Number.isFinite(start) && Number.isFinite(duration) && duration > 0) edges.push([start, 1, key], [start + duration, -1, key]);
   }
-  const active = new Map();
-  let best = [];
-  // Note offs precede simultaneous attacks. Repeated unisons only count once.
-  edges.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  for (const [, delta, key] of edges) {
-    const n = (active.get(key) || 0) + delta;
-    if (n) active.set(key, n);
-    else active.delete(key);
-    if (active.size > best.length) best = [...active.keys()];
-  }
-  return { melodyNotes: count, melodyIntervals: pitches.size,
+  const { best, sonorities } = simultaneousPitches(edges);
+  return { melodyNotes: count, melodyIntervals: pitches.size, sonorities,
     chord: best.sort((a, b) => a - b).map(key => pitches.get(key)) };
 }
