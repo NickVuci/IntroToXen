@@ -45,10 +45,11 @@ try {
   assert.equal(await lab.locator('#hint').evaluate(el => getComputedStyle(el).userSelect), 'none');
   await lab.locator('#listen').tap();
   await lab.getByText('Stop drone',{exact:true}).waitFor();
-  assert.equal(await lab.locator('#topic').textContent(), 'Follow the drone');
+  assert.equal(await lab.locator('#topic').textContent(), 'Hear the beats');
+  assert.equal(await lab.locator('#ratioSlider').inputValue(), '15.7');
   await page.waitForFunction(() => {
     const slider = document.querySelector('#section-lab iframe').contentDocument.querySelector('#ratioSlider');
-    return slider.valueAsNumber > 0 && slider.valueAsNumber < 680;
+    return slider.valueAsNumber > 0 && slider.valueAsNumber < 14;
   });
   await lab.getByRole('button', {name:'Pause', exact:true}).tap();
   const paused = await lab.locator('#ratioSlider').inputValue();

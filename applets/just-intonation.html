@@ -243,7 +243,7 @@
       audioButton.classList.remove("playing");
     }
 
-    function updateDroneFrequency() {
+    function updateDroneFrequency(jump = false) {
       if (!playingDrone || !window.XenAudio) return;
       XenAudio.updateDrone({
         id: "ji-root",
@@ -255,7 +255,7 @@
         id: "ji-upper",
         frequency: ROOT_HZ * currentRatio(),
         gain: 0.1,
-        rampTime: 0.015
+        rampTime: jump ? 0.002 : 0.015
       });
     }
 
@@ -374,7 +374,6 @@
         lissajousCtx.strokeStyle = token("--blue");
         lissajousCtx.lineWidth = 1.8;
       }
-      // Guided glides use the same closed figure as a hand-dragged slider.
       traceCurve(lissajousCtx, radius, nearest, lissajousPhase);
       if (tour && !reduced.matches) {
         const angle = tour.elapsed * fullTurn / 2800;
@@ -384,21 +383,18 @@
       }
       lissajousCtx.restore();
       const now = performance.now();
-      if (!exact && !tour?.paused && !reduced.matches) {
-        // Around unison each beat tilts the ellipse once. In free play,
-        // magnify tiny detunings so even a tenth of a cent is visible.
+      if (!exact && !tour && !reduced.matches) {
+        // In free play magnify tiny detunings so even a tenth of a cent is visible.
         const offBy = currentCents() - nearest.cents;
         const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
-        const speed = tour && nearest.ratio === "1/1"
-          ? Math.PI * ROOT_HZ * (currentRatio() - 1)
-          : Math.sign(offBy) * Math.min(15, 1.2 * Math.abs(offBy) ** 0.6);
+        const speed = Math.sign(offBy) * Math.min(15, 1.2 * Math.abs(offBy) ** 0.6);
         lissajousPhase = (lissajousPhase + speed * dt + fullTurn) % fullTurn;
         requestDrawing();
       }
       lastFrameTime = now;
     }
 
-    function update() {
+    function update(jump = false) {
       requestDrawing();
       const cents = currentCents();
       const exact = exactInterval(cents);
@@ -418,7 +414,7 @@
         tick.classList.toggle("active", Boolean(exact) && intervals[index].ratio === exact.ratio);
       });
 
-      updateDroneFrequency();
+      updateDroneFrequency(jump);
     }
 
     intervals.forEach(interval => {
@@ -445,23 +441,24 @@
     const target = document.getElementById("target");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const intro = [topic.textContent, hint.textContent];
-    const fifth = lockTargets.find(item => item.ratio === "3/2");
-    // Beating is audible between the fundamentals even with the soft drone.
-    const nearUnison = J.cents(222, ROOT_HZ);
     const scenes = [
-      { title: "Follow the drone", text: "The drone holds 220 Hz. Listen as the other note slides down to meet it.",
-        to: 0, delay: 1200, glide: 4400, hold: 2200 },
-      { title: "Hear the beats", text: "At 222 Hz against 220 Hz, the sound swells and fades twice a second. That’s beating.",
-        to: nearUnison, delay: 450, glide: 1600, hold: 4550 },
-      { title: "Lock into unison", text: "Listen as the beats slow down. At 1/1 the pulsing stops and the curve holds still.",
-        to: 0, delay: 600, glide: 4100, hold: 2400 },
-      { title: "A pure fifth", text: "At 3/2, three sideways cycles fit two vertical cycles. The dot ends where it began.",
-        to: fifth.cents, delay: 550, glide: 6000, hold: 5600 }
-    ];
-    // Leave room for the slider's 0.1-cent rounding. Even at low frame rates
-    // a sweep must not jump over the closest pair of interval patterns.
-    const maxGlideStep = Math.floor(Math.min(...lockTargets.slice(1).map((item, i) => item.cents - lockTargets[i].cents)));
-    const duration = scene => scene.delay + scene.glide + scene.hold;
+      {
+        ratio: "1/1", offsetHz: 2, delay: 3500, settle: 6000, hold: 3000,
+        start: ["Hear the beats", "A 222 Hz note against the 220 Hz drone gives two beats a second. Listen as they slow."],
+        locked: ["Unison · 1/1", "Both notes lock at 220 Hz. The pulsing stops and the circle holds still."]
+      },
+      {
+        ratio: "2/1", offsetHz: -2, delay: 2000, settle: 5000, hold: 3000,
+        start: ["Near an octave", "This note starts just below the octave. Watch the two loops settle as it rises."],
+        locked: ["Octave · 2/1", "At 440 Hz the upper note vibrates twice for each vibration of the drone."]
+      },
+      {
+        ratio: "3/2", offsetHz: 1, delay: 2000, settle: 5000, hold: 5600,
+        start: ["Near a fifth", "The upper note is 1 Hz sharp. Watch the figure slow down as the pitch falls."],
+        locked: ["Pure fifth · 3/2", "Three sideways cycles fit two vertical cycles. The pattern repeats exactly."]
+      }
+    ].map(scene => ({ ...scene, interval: lockTargets.find(item => item.ratio === scene.ratio) }));
+    const duration = scene => scene.delay + scene.settle + scene.hold;
     const total = scenes.reduce((sum, scene) => sum + duration(scene), 0);
     let tour = null;
     let replay = false;
@@ -484,19 +481,34 @@
     function enterScene(index) {
       const scene = scenes[index];
       tour.index = index;
-      tour.from = currentCents();
-      // The smoothstep easing below peaks at 1.5 times the average speed.
-      const peakSpeed = 1.5 * Math.abs(scene.to - tour.from) / scene.glide;
-      tour.frameLimit = peakSpeed ? Math.min(100, maxGlideStep / peakSpeed) : 100;
-      if (index === 0 && tour.from === 0) {
-        showCaption(scene.title, "Both notes are at 220 Hz. Listen to the steady sound of unison.");
-      } else if (scene.to === fifth.cents) {
-        showCaption("Up to 3/2", "Watch the loops change as the pitch rises. Look for simpler shapes near 5/4 and 4/3.");
-      } else {
-        showCaption(scene.title, scene.text);
-      }
-      target.style.left = (scene.to / 1200 * 100) + "%";
+      showCaption(...scene.start);
+      target.style.left = (scene.interval.cents / 1200 * 100) + "%";
       target.hidden = false;
+      tuneScene(scene, true);
+    }
+
+    function tuneScene(scene, jump = false) {
+      const { interval, offsetHz, delay, settle } = scene;
+      const u = Math.min(1, Math.max(0, (tour.time - delay) / settle));
+      // Jump straight to this interval's neighbourhood. Only the small
+      // tuning error eases away, with zero speed at both ends.
+      const errorHz = offsetHz * (1 - u) ** 2 * (1 + 2 * u);
+      const cents = J.cents(ROOT_HZ * interval.value + errorHz, ROOT_HZ);
+      const value = Number(cents.toFixed(1));
+      if (jump || value !== currentCents()) {
+        slider.value = String(value);
+        update(jump);
+      }
+
+      // Integrate the remaining error backwards from the locked shape.
+      // This makes the drift slow to a stop without a phase jump on lock.
+      const remainingMs = Math.max(0, delay - tour.time) + settle * (1 - u) ** 3 * (1 + u) / 2;
+      const cycles = offsetHz * remainingMs / 1000;
+      lissajousPhase = lockPhase(interval) - (reduced.matches ? 0 : Math.PI * cycles / interval.value);
+      if (!target.hidden && exactInterval(value)) {
+        target.hidden = true;
+        showCaption(...scene.locked);
+      }
     }
 
     function endGuide(finished = false) {
@@ -515,12 +527,12 @@
     // One clock drives the actual range input, audio, drawing and captions.
     // Pauses and suspended browser tabs must never skip a listening step.
     function advanceGuide(now) {
-      const dt = Math.max(0, Math.min(tour.frameLimit, now - tour.last));
+      const dt = Math.max(0, Math.min(100, now - tour.last));
       tour.last = now;
       tour.elapsed += dt;
       tour.time += dt;
       progress.style.transform = "scaleX(" + Math.min(1, tour.elapsed / total) + ")";
-      let scene = scenes[tour.index];
+      const scene = scenes[tour.index];
       if (tour.time >= duration(scene)) {
         if (tour.index === scenes.length - 1) {
           endGuide(true);
@@ -528,23 +540,8 @@
         }
         tour.time -= duration(scene);
         enterScene(tour.index + 1);
-        scene = scenes[tour.index];
-      }
-      const u = Math.min(1, Math.max(0, (tour.time - scene.delay) / scene.glide));
-      const eased = u * u * (3 - 2 * u);
-      if (u === 1 && !target.hidden) {
-        target.hidden = true;
-        tour.frameLimit = 100;
-        if (scene.to === fifth.cents) {
-          showCaption(scene.title, reduced.matches
-            ? "At 3/2 the upper note vibrates three times for every two vibrations of the drone."
-            : scene.text);
-        }
-      }
-      const value = Number((tour.from + (scene.to - tour.from) * eased).toFixed(1));
-      if (value !== currentCents()) {
-        slider.value = String(value);
-        update();
+      } else {
+        tuneScene(scene);
       }
       requestDrawing();
     }
@@ -566,13 +563,17 @@
       }
       if (audioButton.disabled) return;
       const startedAudio = !playingDrone;
-      await play();
-      if (!playingDrone || !visible) return;
       if (!tour) {
-        tour = {elapsed: 0, time: 0, startedAudio};
+        // Set the first interval before starting audio, including on replay.
+        tour = {elapsed: 0, time: 0, startedAudio, paused: true};
         progress.style.transform = "scaleX(0)";
         progress.hidden = false;
         enterScene(0);
+      }
+      await play();
+      if (!tour || !playingDrone || !visible) {
+        endGuide();
+        return;
       }
       tour.paused = false;
       tour.last = lastFrameTime = performance.now();
