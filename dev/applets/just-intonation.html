@@ -324,10 +324,9 @@
       return n % 2 && d % 2 ? Math.PI / (2 * n) : 0;
     }
 
-    function traceCurve(ctx, radius, {n, d}, phase, opacity = 1) {
+    function traceCurve(ctx, radius, {n, d}, phase) {
       // Draw whole cycles so the curve always closes.
       const pointCount = Math.max(1200, n * 140);
-      ctx.globalAlpha = opacity;
       ctx.beginPath();
       for (let i = 0; i <= pointCount; i++) {
         const t = i / pointCount * fullTurn;
@@ -355,14 +354,13 @@
       const radius = Math.max(12, Math.min(width, height) * 0.45);
       const nearest = nearestInterval(currentCents());
 
-      const locked = exact && !tour?.travelling;
-      if (locked) lissajousPhase = lockPhase(exact);
+      if (exact) lissajousPhase = lockPhase(exact);
       lissajousCtx.clearRect(0, 0, width, height);
       lissajousCtx.save();
       lissajousCtx.translate(centerX, centerY);
       lissajousCtx.lineCap = "round";
       lissajousCtx.lineJoin = "round";
-      if (locked) {
+      if (exact) {
         // locked: gold foil across the figure
         const foil = lissajousCtx.createLinearGradient(-radius, -radius, radius, radius);
         foil.addColorStop(0, token("--gold-lo"));
@@ -376,34 +374,17 @@
         lissajousCtx.strokeStyle = token("--blue");
         lissajousCtx.lineWidth = 1.8;
       }
-      const angle = (tour?.elapsed || 0) * fullTurn / 2800;
-      let xAngle = angle * nearest.value;
-      let yAngle = angle + lissajousPhase;
-      if (tour?.travelling) {
-        // Crossfade the two complete paths during a wide glide. Showing
-        // each intermediate ratio for a single frame would flash rapidly.
-        const scene = scenes[tour.index];
-        const from = nearestInterval(tour.from);
-        const to = nearestInterval(scene.to);
-        const mix = tour.travel;
-        const phase = lockPhase(to);
-        traceCurve(lissajousCtx, radius, from, tour.fromPhase, 1 - mix);
-        traceCurve(lissajousCtx, radius, to, phase, mix);
-        // Pick the nearest turn at the midpoint so the tracer joins both
-        // paths smoothly, even after several full cycles.
-        const mid = (tour.elapsed - tour.time + scene.delay + scene.glide / 2) / 2800;
-        const shift = Math.round(mid * (from.value - to.value)) * fullTurn;
-        xAngle = angle * from.value * (1 - mix) + (angle * to.value + shift) * mix;
-        yAngle = angle + tour.fromPhase * (1 - mix) + phase * mix;
-      } else {
-        traceCurve(lissajousCtx, radius, nearest, lissajousPhase);
-      }
+      // Guided glides use the same closed figure as a hand-dragged slider.
+      traceCurve(lissajousCtx, radius, nearest, lissajousPhase);
       if (tour && !reduced.matches) {
+        const angle = tour.elapsed * fullTurn / 2800;
+        const xAngle = angle * nearest.value;
+        const yAngle = angle + lissajousPhase;
         drawTracer(lissajousCtx, radius, Math.sin(xAngle) * radius, Math.sin(yAngle) * radius, token);
       }
       lissajousCtx.restore();
       const now = performance.now();
-      if (!exact && !tour?.paused && !tour?.travelling && !reduced.matches) {
+      if (!exact && !tour?.paused && !reduced.matches) {
         // Around unison each beat tilts the ellipse once. In free play,
         // magnify tiny detunings so even a tenth of a cent is visible.
         const offBy = currentCents() - nearest.cents;
@@ -420,7 +401,7 @@
     function update() {
       requestDrawing();
       const cents = currentCents();
-      const exact = !tour?.travelling && exactInterval(cents);
+      const exact = exactInterval(cents);
       const nearest = nearestInterval(cents);
       const ratio = currentRatio();
       const label = exact ? exact.ratio : `${ratio.toFixed(4)}:1`;
@@ -431,11 +412,6 @@
       ratioReadout.textContent = exact ? exact.name : `${offText} from ${nearest.ratio}`;
       lissajousCanvas.parentElement.classList.toggle("locked", Boolean(exact));
 
-      if (tour?.travelling) {
-        // Skip the rapid succession of nearby ratio names during long slides.
-        ratioText.textContent = Math.round(ROOT_HZ * ratio) + " Hz";
-        ratioReadout.textContent = "over 220 Hz";
-      }
       slider.setAttribute("aria-valuetext", [ratioText.textContent, ratioReadout.textContent, centsText.textContent].join(", "));
 
       ticks.querySelectorAll(".tick").forEach((tick, index) => {
@@ -474,14 +450,17 @@
     const nearUnison = J.cents(222, ROOT_HZ);
     const scenes = [
       { title: "Follow the drone", text: "The drone holds 220 Hz. Listen as the other note slides down to meet it.",
-        to: 0, delay: 1200, glide: 2200, hold: 2200 },
+        to: 0, delay: 1200, glide: 4400, hold: 2200 },
       { title: "Hear the beats", text: "At 222 Hz against 220 Hz, the sound swells and fades twice a second. That’s beating.",
         to: nearUnison, delay: 450, glide: 1600, hold: 4550 },
       { title: "Lock into unison", text: "Listen as the beats slow down. At 1/1 the pulsing stops and the curve holds still.",
         to: 0, delay: 600, glide: 4100, hold: 2400 },
       { title: "A pure fifth", text: "At 3/2, three sideways cycles fit two vertical cycles. The dot ends where it began.",
-        to: fifth.cents, delay: 550, glide: 2300, hold: 5600 }
+        to: fifth.cents, delay: 550, glide: 6000, hold: 5600 }
     ];
+    // Leave room for the slider's 0.1-cent rounding. Even at low frame rates
+    // a sweep must not jump over the closest pair of interval patterns.
+    const maxGlideStep = Math.floor(Math.min(...lockTargets.slice(1).map((item, i) => item.cents - lockTargets[i].cents)));
     const duration = scene => scene.delay + scene.glide + scene.hold;
     const total = scenes.reduce((sum, scene) => sum + duration(scene), 0);
     let tour = null;
@@ -506,13 +485,13 @@
       const scene = scenes[index];
       tour.index = index;
       tour.from = currentCents();
-      tour.fromPhase = lissajousPhase;
-      tour.travel = 0;
-      tour.travelling = false;
+      // The smoothstep easing below peaks at 1.5 times the average speed.
+      const peakSpeed = 1.5 * Math.abs(scene.to - tour.from) / scene.glide;
+      tour.frameLimit = peakSpeed ? Math.min(100, maxGlideStep / peakSpeed) : 100;
       if (index === 0 && tour.from === 0) {
         showCaption(scene.title, "Both notes are at 220 Hz. Listen to the steady sound of unison.");
-      } else if (scene.to === fifth.cents && reduced.matches) {
-        showCaption(scene.title, "At 3/2 the upper note vibrates three times for every two vibrations of the drone.");
+      } else if (scene.to === fifth.cents) {
+        showCaption("Up to 3/2", "Watch the loops change as the pitch rises. Look for simpler shapes near 5/4 and 4/3.");
       } else {
         showCaption(scene.title, scene.text);
       }
@@ -536,7 +515,7 @@
     // One clock drives the actual range input, audio, drawing and captions.
     // Pauses and suspended browser tabs must never skip a listening step.
     function advanceGuide(now) {
-      const dt = Math.max(0, Math.min(100, now - tour.last));
+      const dt = Math.max(0, Math.min(tour.frameLimit, now - tour.last));
       tour.last = now;
       tour.elapsed += dt;
       tour.time += dt;
@@ -553,12 +532,17 @@
       }
       const u = Math.min(1, Math.max(0, (tour.time - scene.delay) / scene.glide));
       const eased = u * u * (3 - 2 * u);
-      tour.travel = eased;
-      target.hidden = u >= 1;
+      if (u === 1 && !target.hidden) {
+        target.hidden = true;
+        tour.frameLimit = 100;
+        if (scene.to === fifth.cents) {
+          showCaption(scene.title, reduced.matches
+            ? "At 3/2 the upper note vibrates three times for every two vibrations of the drone."
+            : scene.text);
+        }
+      }
       const value = Number((tour.from + (scene.to - tour.from) * eased).toFixed(1));
-      const travelling = Math.abs(scene.to - tour.from) > 50 && u > 0 && u < 1;
-      if (value !== currentCents() || travelling !== tour.travelling) {
-        tour.travelling = travelling;
+      if (value !== currentCents()) {
         slider.value = String(value);
         update();
       }
@@ -598,9 +582,7 @@
 
     function takeControl() {
       if (tour) {
-        const travelling = tour.travelling;
         endGuide();
-        if (travelling) update();
       } else if (replay) {
         replay = false;
         showCaption(...intro);
