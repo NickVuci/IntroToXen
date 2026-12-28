@@ -8,21 +8,22 @@
       "showLabel": false,
       "heading": "Just Intonation",
       "objectives": [
-        "Explain what a 3∶2 frequency ratio means.",
-        "Build a five-note scale in just intonation.",
-        "Write a melody using your scale.",
-        "Tune a chord to the ratio 4∶5∶6."
+        "Explain what JI is",
+        "Make a JI scale",
+        "Write a JI melody",
+        "Make a JI chord",
+        "Write a JI harmony"
       ],
       "startButton": "Watch video",
       "intro": {
-        "point": "Ratios",
+        "point": "Just intonation",
         "questions": [
           {
-            "prompt": "What makes an interval just?",
+            "prompt": "What is just intonation?",
             "answers": [
-              "A fixed difference in hertz",
-              "A whole-number ratio of frequencies",
-              "Equal steps in an octave"
+              "Tuning notes a fixed number of hertz apart",
+              "Tuning notes so their frequencies form whole-number ratios",
+              "Dividing every octave into equal steps"
             ],
             "correct": 1,
             "why": "The ratio compares how fast the two notes vibrate. The same ratio works at different roots."
@@ -81,7 +82,7 @@
           "kind": "make",
           "task": "ji-scale",
           "title": "Build a scale",
-          "body": "Choose five or more ratios including 1/1. Include 5/4 and 3/2 so you can play the opening chord. Save the scale.",
+          "body": "Choose five or more ratios including 1/1. Try adding 5/4 and 3/2 for the chord exercise. Save your scale.",
           "criteria": {
             "minScale": 5
           },
@@ -176,7 +177,7 @@
           ]
         },
         {
-          "kind": "find",
+          "kind": "make",
           "task": "ji-chord",
           "title": "Stack a chord",
           "body": "Overlap three pitches. Try 1/1, 5/4 and 3/2 for 4 : 5 : 6. Add 7/4 if your scale has it, then save the chord.",
@@ -189,9 +190,9 @@
             "bars": 4,
             "completeOn": "save"
           },
-          "point": "Chords",
+          "point": "Chord",
           "cue": 41,
-          "ratio": "7/4",
+          "ratio": "5/4",
           "questions": [
             {
               "prompt": "Which notes recreate 4 : 5 : 6 above 1/1?",
@@ -222,6 +223,56 @@
               ],
               "correct": 2,
               "why": "The octave above 4 is 8. Both 9 and 11 are higher than 8."
+            }
+          ]
+        },
+        {
+          "kind": "make",
+          "task": "ji-harmony",
+          "title": "Write a harmony",
+          "body": "Write two different combinations of notes, one after the other. Try holding 1/1 while a second voice moves from 5/4 to 3/2. Save your harmony.",
+          "criteria": {
+            "minSonorities": 2
+          },
+          "studio": {
+            "view": "roll",
+            "lane": "chords",
+            "bars": 4,
+            "completeOn": "save"
+          },
+          "point": "Harmony",
+          "cue": 50,
+          "ratio": "7/4",
+          "questions": [
+            {
+              "prompt": "You hold 1/1 while a second voice moves from 5/4 to 3/2. What changes?",
+              "answers": [
+                "The root moves up a fifth.",
+                "The two voices move in unison.",
+                "A major third opens into a perfect fifth."
+              ],
+              "correct": 2,
+              "why": "The lower voice stays on 1/1. The moving voice changes the interval you hear above it."
+            },
+            {
+              "prompt": "Which note can you sustain as 1/1 and 5/4 change to 1/1 and 3/2?",
+              "answers": [
+                "1/1",
+                "5/4",
+                "3/2"
+              ],
+              "correct": 0,
+              "why": "Both pairs contain 1/1. Holding that common tone connects them."
+            },
+            {
+              "prompt": "How does the video expand 4 : 5 : 6 : 7 into 4 : 5 : 6 : 7 : 9 : 11?",
+              "answers": [
+                "It moves every pitch up an octave.",
+                "It keeps the first four pitches and adds two higher ones.",
+                "It replaces the lowest two pitches."
+              ],
+              "correct": 1,
+              "why": "The added voices change the harmony while the original chord continues underneath."
             }
           ]
         }

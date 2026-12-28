@@ -195,6 +195,30 @@ export function largestChord(project, trackId) {
   return best;
 }
 
+// Read all simultaneous changes together so a single block chord counts once.
+// Sustained notes can carry over as the other voices change.
+export function simultaneousPitches(edges) {
+  const active = new Map(), combinations = new Set();
+  let best = [];
+  edges.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  for (let i = 0; i < edges.length;) {
+    const time = edges[i][0];
+    let attack = false;
+    do {
+      const [, delta, pitch] = edges[i++];
+      const n = (active.get(pitch) || 0) + delta;
+      if (n) active.set(pitch, n);
+      else active.delete(pitch);
+      if (delta > 0) attack = true;
+    } while (i < edges.length && edges[i][0] === time);
+    if (!attack) continue;
+    const pitches = [...active.keys()];
+    if (pitches.length > best.length) best = pitches;
+    if (pitches.length >= 2) combinations.add(JSON.stringify(pitches.slice().sort()));
+  }
+  return { best, sonorities: combinations.size };
+}
+
 export function summarize(project) {
   const chords = trackOf(project, 'chords'), melody = trackOf(project, 'melody');
   const used = [...new Set(project.notes.map(note => pitchInterval(project.tuning, note.pitch)))].sort(compare);
@@ -213,16 +237,26 @@ export function summarize(project) {
 
 /**
  * Whether a project meets a lesson task. `criteria` comes from the lesson file:
- * { minScale, minChord, minMelodyNotes, minMelodyIntervals } — all optional.
+ * { minScale, minChord, minSonorities, minMelodyNotes, minMelodyIntervals } — all optional.
  * Returns { done, missing: [plain sentences] }.
  */
 export function checkTask(project, criteria = {}) {
-  return checkSummary(summarize(project), criteria);
+  const summary = summarize(project);
+  if (criteria.minSonorities) {
+    const track = trackOf(project, 'chords');
+    const edges = project.notes.filter(note => note.trackId === track?.id).flatMap(note => {
+      const pitch = pitchInterval(project.tuning, note.pitch);
+      return [[note.startTick, 1, pitch], [note.startTick + note.durationTick, -1, pitch]];
+    });
+    summary.sonorities = simultaneousPitches(edges).sonorities;
+  }
+  return checkSummary(summary, criteria);
 }
 
 export function checkSummary(s, criteria = {}) {
   const missing = [];
   if (criteria.minScale && s.exactScaleSize < criteria.minScale) missing.push(`The scale needs ${criteria.minScale} just intervals, counting 1/1. It has ${s.exactScaleSize}.`);
+  if (criteria.minSonorities && (s.sonorities ?? 0) < criteria.minSonorities) missing.push(`Write ${criteria.minSonorities} different combinations, each with at least two pitches sounding together.`);
   if (criteria.minChord && s.chord.length < criteria.minChord) missing.push(`The Chords lane needs ${criteria.minChord} different notes sounding together. The fullest chord has ${s.chord.length}.`);
   if (criteria.minMelodyNotes && s.melodyNotes < criteria.minMelodyNotes) missing.push(`The melody needs ${criteria.minMelodyNotes} notes. It has ${s.melodyNotes}.`);
   if (criteria.minMelodyIntervals && s.melodyIntervals < criteria.minMelodyIntervals) missing.push(`The melody needs ${criteria.minMelodyIntervals} different pitches. It has ${s.melodyIntervals}.`);

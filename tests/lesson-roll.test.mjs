@@ -4,7 +4,7 @@ import { assess, labConfig } from '../shared/xen/lesson-roll.js';
 import { fromJiLab } from '../shared/xen/handoff.js';
 
 const tuning = { scale: ['1/1', '5/4', '3/2'], referenceHz: 220, equave: '2/1' };
-const note = (hz, start = 0) => ({ hz, start, duration: 1 });
+const note = (hz, start = 0, duration = 1) => ({ hz, start, duration });
 test('melody credits scale pitches across octaves, ignoring detuned notes', () => {
   const summary = assess(tuning, [note(220), note(440), note(440), note(441)], false);
   assert.equal(summary.melodyNotes, 3);
@@ -36,7 +36,7 @@ test('each JI objective has a video cue, lab ratio, task and three answerable qu
   const {readFile} = await import('node:fs/promises');
   const {sections} = JSON.parse(await readFile(new URL('../lessons/just-intonation.json', import.meta.url)));
   const items = sections.exercises.items;
-  assert.deepEqual(items.map(item => item.task), ['ji-scale','ji-melody','ji-chord']);
+  assert.deepEqual(items.map(item => item.task), ['ji-scale','ji-melody','ji-chord','ji-harmony']);
   assert.equal(sections.title.objectives.length, items.length + 1);
   const points = [sections.title.intro, ...items];
   for (const [i, item] of points.entries()) {
@@ -49,4 +49,14 @@ test('each JI objective has a video cue, lab ratio, task and three answerable qu
       assert.equal(new Set(q.answers).size, 3);
     }
   }
+});
+
+test('harmony needs distinct combinations over time, including a moving voice over a held note', () => {
+  const count = (...events) => assess(tuning, events, true).sonorities;
+  assert.equal(count(note(220), note(275), note(330)), 1);
+  assert.equal(count(note(220), note(275), note(275, 1), note(220, 1)), 1);
+  assert.equal(count(note(220), note(275, 1), note(330, 2)), 0);
+  assert.equal(count(note(220, 0, 2), note(275), note(330, 1)), 2);
+  assert.equal(count(note(220), note(275), note(275, 1), note(330, 1)), 2);
+  assert.equal(count(note(220), note(275), note(220, 1), note(331, 1)), 1);
 });
