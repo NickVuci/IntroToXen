@@ -68,7 +68,7 @@ Every lesson is built from the JI lesson as its template, is bite-sized and teac
 
 Labs are purpose-built (sliders, drones, Lissajous figures) and need not resemble the Studio; they only share its math and audio. The composition stage is a real Studio project, so a student can open it unchanged in the full Studio. Labs can hand selected discoveries to it.
 
-Example, JI lesson: compare ratios against a drone and build a scale. Open the ratios in the scale exercise or send the tuning directly to XenStudio. The melody and chord exercises use the saved scale. Each teaching point links to a video cue, lab setting and quiz questions.
+The JI lab isolates two pitches. Move the upper pitch against the drone and watch the Lissajous figure settle at exact ratios. Scale building, melody writing and chord work belong to Exercises. Each objective links to a video cue, an interval and three questions.
 
 Saved fragments, scales, chords, temperaments, comma pumps, layouts and compositions can be reused later. Prior work never constrains new work.
 
@@ -212,7 +212,7 @@ XenCore owns math and musical logic. XenSound owns audio rendering. XenRoll owns
 
 ### Lab embedding
 
-Existing labs run unchanged in an iframe on the lesson page and report through a small shared script, `shared/lab-bridge.js` (still to build; the JI lab uses a one-off handoff today).
+Existing labs run unchanged in an iframe on the lesson page and report through a small shared script, `shared/lab-bridge.js` (still to build).
 
 - Labs send `ready`, `progress` and `complete` messages (postMessage) carrying the lesson id and a schema version.
 - The lab decides what counts as complete.

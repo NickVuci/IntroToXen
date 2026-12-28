@@ -4,304 +4,88 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Just Intonation Lab · Nick Vuci</title>
+
+  <link rel="stylesheet" href="../shared/nv.css">
   <script>
-    // Inside a lesson, follow the host (the lesson page is Nocturne until it sends a theme).
-    // Standalone: the stored choice, else the device setting.
-    (() => {
-      const root = document.documentElement;
-      if (window.parent !== window) { root.dataset.theme = "dark"; root.style.setProperty("color-scheme", "dark", "important"); return; }
-      root.classList.add("standalone");
-      try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") root.dataset.theme = t; } catch (e) {}
-    })();
+    if (parent === window) document.documentElement.classList.add("standalone");
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Montserrat:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" />
   <style>
-    /* Nick Vuci design system tokens: Ivory (light) and Nocturne (the original
-       nickvuci.com palette), written for both routes: device setting and data-theme. */
-    :root {
-      --ground-start: #f7f4ec; --ground-end: #f7f4ec; --surface: #f7f4ec;
-      --surface-raised: #fffdf8; --surface-sunk: #ece7db;
-      --ink: #121933; --ink-muted: #565c70; --hairline: #dcd5c6;
-      --brand-blue: #1640c8; --blue: #1640c8; --on-blue: #fffdf8; --blue-soft: #dde4f7;
-      --gold: #b8892b; --gold-ink: #7a5a1c; --gold-soft: #efe4cb; --on-gold: #121933;
-      --gold-lo: #7a5a1c; --gold-hi: #e9cf8a;
-      --alert: #b42a12;
-      --burgundy: #6b1d34; --burgundy-ink: #6b1d34; --burgundy-mid: #7a2c40;
-      --burgundy-soft: #f3e4e8; --burgundy-wash: #faf2f3;
-      --font-display: "Cormorant Garamond", "EB Garamond", Garamond, "Times New Roman", serif;
-      --font-sans: "Montserrat", "Helvetica Neue", Arial, system-ui, sans-serif;
-      --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
-      --radius-sm: 2px;
-      --foil: linear-gradient(115deg, var(--gold-lo) 0%, var(--gold) 22%, var(--gold-hi) 40%, var(--gold) 56%, var(--gold-lo) 78%, var(--gold) 100%);
-      color-scheme: light;
+    html:not(.standalone)[data-theme="light"] { color-scheme:light !important }
+    .panel {
+      width:min(100%,820px); height:100dvh; margin:auto;
+      padding:clamp(8px,2vh,24px) clamp(14px,4vw,32px);
+      display:grid; grid-template-rows:minmax(116px,1fr) auto auto auto;
+      gap:clamp(4px,1.4vh,14px);
     }
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) {
-        --ground-start: #1e1f26; --ground-end: #283c63; --surface: #232d44;
-        --surface-raised: #1e1f26; --surface-sunk: #181920;
-        --ink: #f0f0f0; --ink-muted: #a8dadc; --hairline: #e9c56a5b;
-        --brand-blue: #86a3ff; --blue: #a8dadc; --on-blue: #1e1f26; --blue-soft: #a8dadc26;
-        --gold: #e9c46a; --gold-ink: #e9c46a; --gold-soft: #e9c46a33; --on-gold: #1e1f26;
-        --gold-lo: #b8892b; --gold-hi: #fff1c4;
-        --alert: #ff8a6a;
-        --burgundy: #f4a261; --burgundy-ink: #e9c46a; --burgundy-mid: #f4a261;
-        --burgundy-soft: #e9c56a5b; --burgundy-wash: #ffffff0a;
-        color-scheme: dark;
-      }
+    canvas {display:block;width:100%;height:100%;min-height:0}
+    .readout,.adjust {display:flex;align-items:center;justify-content:center;gap:clamp(5px,2vw,16px)}
+    .readout {color:var(--ink-muted);font:500 clamp(13px,2vw,16px) system-ui;font-variant-numeric:tabular-nums}
+    #ratioText {color:var(--blue);font:600 clamp(24px,5vw,36px)/1.15 var(--font-display)}
+    .locked #ratioText {color:var(--gold-ink)}
+    #ratioReadout {text-align:center}
+    #centsText {white-space:nowrap}
+    .adjust button {min-height:44px;padding:6px 10px;font:600 14px system-ui;letter-spacing:0}
+    #audioButton {background:var(--blue);color:var(--on-blue);border-color:var(--blue);min-width:110px}
+    #audioButton.playing {background:var(--blue-soft);color:var(--blue)}
+    .tuning {min-width:0}
+    #ratioSlider {display:block;width:100%;height:36px;margin:0;appearance:none;background:transparent;cursor:pointer;touch-action:pan-y}
+    #ratioSlider::-webkit-slider-runnable-track {height:3px;background:var(--ink-muted);border-radius:3px}
+    #ratioSlider::-webkit-slider-thumb {appearance:none;width:20px;height:20px;margin-top:-8.5px;border-radius:50%;background:var(--blue)}
+    #ratioSlider::-moz-range-track {height:3px;background:var(--ink-muted)}
+    #ratioSlider::-moz-range-thumb {width:20px;height:20px;border:0;border-radius:50%;background:var(--blue)}
+    .ticks {position:relative;height:40px}
+    .ticks .tick {
+      position:absolute;top:0;transform:translateX(-50%);padding:0 3px;min-width:38px;min-height:40px;
+      background:transparent;border:0;color:var(--ink-muted);font:500 14px system-ui;letter-spacing:0;
     }
-    :root[data-theme="dark"] {
-      --ground-start: #1e1f26; --ground-end: #283c63; --surface: #232d44;
-      --surface-raised: #1e1f26; --surface-sunk: #181920;
-      --ink: #f0f0f0; --ink-muted: #a8dadc; --hairline: #e9c56a5b;
-      --brand-blue: #86a3ff; --blue: #a8dadc; --on-blue: #1e1f26; --blue-soft: #a8dadc26;
-      --gold: #e9c46a; --gold-ink: #e9c46a; --gold-soft: #e9c46a33; --on-gold: #1e1f26;
-      --gold-lo: #b8892b; --gold-hi: #fff1c4;
-      --alert: #ff8a6a;
-      --burgundy: #f4a261; --burgundy-ink: #e9c46a; --burgundy-mid: #f4a261;
-      --burgundy-soft: #e9c56a5b; --burgundy-wash: #ffffff0a;
-      color-scheme: dark;
+    .ticks .tick::before {content:"";position:absolute;top:0;left:50%;height:5px;border-left:1px solid currentColor}
+    .ticks .tick.active {color:var(--gold-ink);font-weight:700}
+    .ticks .tick:hover {color:var(--blue)}
+    .tick.hidden {visibility:hidden}
+    @media(max-width:420px){
+      .adjust {gap:4px}
+      .adjust button {padding-inline:2px;flex:1;font-size:13px}
+      #audioButton {min-width:88px}
     }
-
-    * { box-sizing: border-box; }
-
-    html, body {
-      width: 100%;
-      min-height: 100%;
-      margin: 0;
-      color: var(--ink);
-      font: 400 15px/1.5 var(--font-sans);
-      -webkit-font-smoothing: antialiased;
-    }
-    body {
-      background: var(--surface);
-      background-image: linear-gradient(135deg, var(--ground-start), var(--ground-end));
-      background-attachment: fixed;
-      overflow-x: hidden;
-    }
-    :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-    /* inside a lesson the lab sits directly on the lesson page */
-    html:not(.standalone), html:not(.standalone)[data-theme] { color-scheme: dark !important; }
-    html:not(.standalone) body { background: transparent; }
-    html:not(.standalone) .panel { min-height: 100vh; padding-top: 0; }
-
-    /* ----- app bar (standalone only; inside a lesson the lesson page carries the brand) ----- */
-    .appBar { display: none; background: var(--surface-raised); border-bottom: 1px solid var(--burgundy-soft); }
-    html.standalone .appBar { display: block; }
-    .appBarTop { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
-    .home { display: flex; align-items: center; gap: 10px; flex: none; color: inherit; text-decoration: none; }
-    .home svg { display: block; }
-    .wordmark { font: 400 15px/1 var(--font-sans); letter-spacing: 0.18em; white-space: nowrap; }
-    .wordmark .n { color: var(--brand-blue); }
-    .wordmark .v { color: var(--gold); }
-    .appName {
-      min-width: 0; padding-left: 12px; border-left: 1px solid var(--burgundy-soft);
-      font: 400 15px/1 var(--font-sans); letter-spacing: 0.18em; color: var(--ink);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .themeToggle {
-      flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; margin-left: auto;
-      cursor: pointer; color: var(--ink-muted); background: transparent;
-      border: 1px solid var(--burgundy-soft); border-radius: var(--radius-sm);
-      transition: color .2s ease, border-color .2s ease, background-color .2s ease;
-    }
-    .themeToggle:hover { color: var(--gold); border-color: var(--gold); }
-    .themeToggle .ti { grid-area: 1 / 1; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: opacity .3s ease, transform .3s ease; }
-    .themeToggle .ti-sun { opacity: 0; transform: rotate(-45deg) scale(.8); }
-    .themeToggle.isDark .ti-moon { opacity: 0; transform: rotate(45deg) scale(.8); }
-    .themeToggle.isDark .ti-sun { opacity: 1; transform: none; }
-    .themeToggle.isDark { color: var(--gold); background: var(--gold-soft); border-color: var(--gold); }
-    .themeToggle.isDark:hover { color: var(--on-gold); background: var(--gold); }
-    @media (max-width: 420px) { .wordmark { display: none; } .appName { font-size: 14px; letter-spacing: .1em; } }
-
-    /* ----- buttons ----- */
-    button {
-      font: 600 13px/1.2 var(--font-sans);
-      letter-spacing: 0.04em;
-      min-height: 36px;
-      padding: 8px 14px;
-      border: 1px solid var(--ink-muted);
-      border-radius: var(--radius-sm);
-      background: transparent;
-      color: var(--ink);
-      cursor: pointer;
-      transition: background-color .25s, color .25s, border-color .25s;
-    }
-    button:disabled { opacity: .4; cursor: default; }
-    @media (hover: hover) {
-      button:hover:not(:disabled) { border-color: var(--gold); color: var(--gold-ink); }
-    }
-    /* the one main action */
-    .audioButton { background: var(--blue); color: var(--on-blue); border-color: var(--blue); min-width: 9.5rem; }
-    @media (hover: hover) { .audioButton:hover:not(:disabled) { color: var(--on-blue); border-color: var(--blue); } }
-    .audioButton.playing, .audioButton.playing:hover:not(:disabled) { background: transparent; color: var(--blue); }
-    /* secondary actions */
-    .primaryButton { color: var(--burgundy-ink); border-color: var(--burgundy-mid); }
-    /* the figure: a well on the ground */
-    .visualizer {
-      position: relative;
-      min-height: 220px;
-      overflow: hidden;
-      background: var(--surface-sunk);
-      border: 1px solid var(--hairline);
-      border-radius: var(--radius-sm);
-    }
-    .lissajousCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-    .visualizerOverlay {
-      position: absolute;
-      left: 14px; right: 14px; bottom: 10px;
-      display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
-      pointer-events: none;
-    }
-    .visualizerOverlay strong {
-      font: 500 20px/1 var(--font-mono);
-      color: var(--ink);
-      font-variant-numeric: tabular-nums;
-    }
-    .visualizer.locked .visualizerOverlay strong {
-      background: var(--foil);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-    }
-    .centsText { font: 500 14px/1 var(--font-mono); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
-
-    /* the slider */
-    .sliderStack, .rootControl { display: grid; gap: 6px; min-width: 0; }
-    input[type="range"] {
-      -webkit-appearance: none; appearance: none;
-      width: 100%; height: 28px; margin: 0; background: transparent; cursor: pointer;
-    }
-    input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: var(--hairline); }
-    input[type="range"]::-moz-range-track { height: 2px; background: var(--hairline); }
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none; appearance: none;
-      width: 18px; height: 18px; margin-top: -8px; border-radius: 50%;
-      background: var(--blue); border: 2px solid var(--surface-raised);
-    }
-    input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--blue); border: 2px solid var(--surface-raised); }
-    .ticks { position: relative; height: 22px; overflow:clip; }
-    .tick {
-      position: absolute; top: 0; left: 0;
-      transform: translateX(-50%);
-      min-height: 22px; min-width: 0; padding: 2px 2px;
-      border: 0; background: transparent;
-      font: 500 10.5px/1 var(--font-mono); letter-spacing: 0;
-      color: var(--ink-muted); white-space: nowrap;
-    }
-    .tick.hidden { visibility: hidden; }
-    .tick.active { color: var(--gold-ink); }
-    @media (hover: hover) { .tick:hover:not(:disabled) { color: var(--gold-ink); } }
-
-
-    .panel {max-width:940px;margin:auto;display:flex;flex-direction:column;gap:10px;padding:12px 16px 20px;font:15px/1.4 system-ui}
-    .bar,.adjust,#topics,.scaleChips,.chipGroup{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-    .bar{justify-content:space-between}
-    button{font:600 14px system-ui;letter-spacing:0;border-radius:5px;min-height:42px;padding:6px 10px;border-color:var(--hairline)}
-    #topics{border-bottom:1px solid var(--hairline)}
-    #topics button{flex:1;padding-inline:3px;border:0;border-bottom:2px solid transparent;border-radius:0}
-    #topics [aria-pressed=true]{color:var(--gold-ink);border-color:currentColor}
-    #guide{margin:0;min-height:2.8em}
-    .visualizer{flex:1;min-height:clamp(155px,28vh,390px)}
-    .visualizerOverlay{bottom:8px;left:10px;right:10px}
-    .adjust button{flex:1}
-    .tick,.ticks{height:36px;min-height:36px;font-size:13px}
-    .tick{min-width:40px;padding:0}
-    .sliderStack{gap:0}
-    input[type=range]{height:36px;min-width:0;flex:1}
-    .rootControl{display:flex;align-items:center;gap:12px}
-    #rootValue,#ratioReadout{color:var(--ink-muted);font-variant-numeric:tabular-nums}
-    .scaleChips{padding:6px 0}
-    .chipGroup{gap:0}
-    .removeNote{font-size:18px;min-width:38px}
-    .status{font-size:14px;color:var(--ink-muted)}
-    .status:empty,[hidden]{display:none}
-    .srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-    .collection{border-top:1px solid var(--hairline);padding-top:10px}
-    @media(max-width:550px){
-      .panel{padding-inline:12px;gap:7px}
-      .audioButton{min-width:0}
-      .adjust button{padding-inline:3px}
-      #ratioReadout{font-size:13px}
-      .visualizerOverlay strong{font-size:16px}
-      .centsText{font-size:12px}
+    @media(max-height:350px){
+      .panel {grid-template-rows:minmax(74px,1fr) auto auto;padding-block:3px;gap:2px}
+      .readout {grid-column:1;grid-row:3}
+      #ratioText {font-size:22px}
+      canvas,.tuning {grid-column:1/-1}
+      .panel {grid-template-columns:1fr 1.2fr}
+      .adjust {gap:4px;grid-row:3;grid-column:2}
+      .adjust button {min-height:40px;padding:3px;font-size:13px;flex:1}
+      #audioButton {min-width:88px}
+      .ticks,.ticks .tick {min-height:32px;height:32px}
+      #ratioSlider {height:30px}
     }
   </style>
 </head>
 <body>
-  <header class="appBar">
-    <div class="appBarTop">
-      <a class="home" href="https://nickvuci.com" target="_blank" rel="noopener" aria-label="Nick Vuci — nickvuci.com">
-        <svg width="36" height="14" aria-hidden="true" viewBox="-9.89 0 209.79 80" shape-rendering="geometricPrecision">
-          <defs>
-            <clipPath id="nvClip"><rect x="-29.89" y="0" width="249.79" height="80" /></clipPath>
-            <linearGradient id="nvBlend" gradientUnits="userSpaceOnUse" x1="110" y1="0" x2="118" y2="0">
-              <stop offset="0" style="stop-color: var(--brand-blue)" /><stop offset="1" style="stop-color: var(--gold)" />
-            </linearGradient>
-          </defs>
-          <polyline clip-path="url(#nvClip)" points="-17.74,102.14 0,72.14 38,7.86 76,72.14 114,7.86 152,72.14 190,7.86 207.74,-22.14" fill="none" stroke="url(#nvBlend)" stroke-width="16" stroke-linejoin="miter" stroke-miterlimit="10" />
-        </svg>
-        <span class="wordmark"><span class="n">Nick</span> <span class="v">Vuci</span></span>
-      </a>
-      <span class="appName">Just Intonation Lab</span>
-      <button type="button" class="themeToggle" aria-pressed="false" aria-label="Switch to dark theme" title="Switch to dark theme">
-        <svg class="ti ti-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19.5 14.2A7.5 7.5 0 0 1 9.8 4.5a7.5 7.5 0 1 0 9.7 9.7Z" /></svg>
-        <svg class="ti ti-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3.6" /><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" /></svg>
-      </button>
-    </div>
-  </header>
   <main class="panel">
-
-    <nav id="topics" aria-label="Teaching points"></nav>
-    <p id="guide" aria-live="polite"></p>
-    <div id="chords" class="bar" hidden>
-      <button data-size="3">Hear 4 : 5 : 6</button>
-      <button data-size="4">Hear 4 : 5 : 6 : 7</button>
+    <canvas id="lissajousCanvas" role="img" aria-label="Lissajous figure of the two pitches"></canvas>
+    <div class="readout">
+      <strong id="ratioText"></strong>
+      <span id="ratioReadout"></span>
+      <span id="centsText"></span>
     </div>
-    <div class="bar">
-      <button class="audioButton" id="audioButton">Play drone</button>
-      <output id="frequencies"></output>
+    <div class="tuning">
+      <input id="ratioSlider" aria-label="Interval above 220 Hz" type="range" min="0" max="1200" step="0.1" value="702">
+      <div class="ticks" id="ticks"></div>
     </div>
-    <aside class="visualizer" aria-label="Lissajous figure for the current interval">
-      <canvas class="lissajousCanvas" id="lissajousCanvas"></canvas>
-      <div class="visualizerOverlay" aria-live="polite">
-        <strong id="ratioText">3/2</strong>
-        <span class="centsText" id="centsText">702c</span>
-      </div>
-    </aside>
-
-    <label class="bar" for="ratioSlider">Upper note <span id="ratioReadout"></span></label>
-      <div class="sliderStack">
-        <input id="ratioSlider" aria-label="Upper note in cents" type="range" min="0" max="1200" step="0.1" value="702" aria-describedby="fineTuneHint" />
-        <span class="srOnly" id="fineTuneHint">Arrow keys adjust by 1 cent; hold Shift for 0.1 cents; Page Up and Page Down move 10 cents.</span>
-        <div class="ticks" id="ticks"></div>
-        <div class="adjust" role="group" aria-label="Fine tune the upper note">
-          <button data-step="-1">−1¢</button><button data-step="-0.1">−0.1¢</button>
-          <button data-step="0.1">+0.1¢</button><button data-step="1">+1¢</button>
-        </div>
-      </div>
-
-    <label class="rootControl" for="rootSlider">Root
-      <input id="rootSlider" type="range" min="80" max="440" step="1" value="220">
-      <span id="rootValue"></span>
-    </label>
-    <section class="collection" aria-label="Your scale">
-      <div class="bar">
-        <strong id="scaleCount"></strong>
-        <button id="addNoteButton">+ Add interval</button>
-      </div>
-      <div class="scaleChips" id="scaleChips"></div>
-      <div class="status" id="statusText" role="status"></div>
-      <div class="bar">
-        <button id="build">Use in scale exercise</button>
-        <button id="sendButton" class="primaryButton">Open in XenStudio</button>
-      </div>
-      <div class="status" id="sendStatus" role="status"></div>
-    </section>
+    <div class="adjust">
+      <button data-step="-1">−1¢</button>
+      <button data-step="-0.1">−0.1¢</button>
+      <button id="audioButton">Play drone</button>
+      <button data-step="0.1">+0.1¢</button>
+      <button data-step="1">+1¢</button>
+    </div>
+    <span class="srOnly" id="statusText" role="status"></span>
   </main>
-
   <script src="../audio/synth.js"></script>
   <script type="module">
     import * as J from "../shared/xen/ji.js"; // shared interval math
+    import { intervalRatio } from "../shared/xen/tuning.js";
     const intervals = [
       { ratio: "1/1", name: "Unison", value: 1 },
       { ratio: "16/15", name: "Minor second", value: 16 / 15 },
@@ -331,15 +115,9 @@
       return { ratio: key, n, d, value: n / d, cents, name: named ? named.name : key, exact: true };
     });
 
-    const keyboardKeys = ["a", "s", "d", "f", "g", "h", "j", "k"];
     const audioButton = document.getElementById("audioButton");
-    const addNoteButton = document.getElementById("addNoteButton");
     const slider = document.getElementById("ratioSlider");
-    const rootSlider = document.getElementById("rootSlider");
-    const rootValue = document.getElementById("rootValue");
     const ticks = document.getElementById("ticks");
-    const scaleChips = document.getElementById("scaleChips");
-    const scaleCount = document.getElementById("scaleCount");
     const statusText = document.getElementById("statusText");
     const ratioReadout = document.getElementById("ratioReadout");
     const lissajousCanvas = document.getElementById("lissajousCanvas");
@@ -348,18 +126,9 @@
     const lissajousCtx = lissajousCanvas.getContext("2d");
 
     let playingDrone = false;
-    let renderedRatio = 2 ** (Number(slider.value) / 1200);
+
+    const ROOT_HZ = 220;
     let lissajousPhase = Math.PI / 2;
-
-    const scaleNotes = [makeScaleNote(intervals[0])];
-    function baseFrequency() {
-      return Number(rootSlider.value);
-    }
-
-    function centsToRatio(cents) {
-      return 2 ** (cents / 1200);
-    }
-
     function nearestInterval(cents) {
       return lockTargets.reduce((best, item) => {
         return Math.abs(item.cents - cents) < Math.abs(best.cents - cents) ? item : best;
@@ -378,36 +147,12 @@
 
     function currentRatio() {
       const exact = exactInterval(currentCents());
-      return exact ? exact.value : centsToRatio(currentCents());
-    }
-
-    function currentNote() {
-      const cents = currentCents();
-      const exact = exactInterval(cents);
-      if (exact) return makeScaleNote(exact);
-      const ratioValue = centsToRatio(cents);
-      return {
-        ratioLabel: `${cents.toFixed(1)}c`,
-        ratioValue,
-        cents,
-        name: `Approx ${ratioValue.toFixed(4)}:1`,
-        exact: false
-      };
-    }
-
-    function makeScaleNote(interval) {
-      return {
-        ratioLabel: interval.ratio,
-        ratioValue: interval.value,
-        cents: interval.cents,
-        name: interval.name,
-        exact: Boolean(interval.exact),
-        pinned: interval.ratio === "1/1"
-      };
+      return exact ? exact.value : intervalRatio(currentCents() + "c");
     }
 
     async function resumeAudio() {
       if (!window.XenAudio || !XenAudio.isAvailable()) {
+        statusText.classList.remove("srOnly");
         statusText.textContent = "Audio is unavailable in this browser.";
         return false;
       }
@@ -421,14 +166,14 @@
       if (generation !== audioGeneration) return;
       await XenAudio.startDrone({
         id: "ji-root",
-        frequency: baseFrequency(),
+        frequency: ROOT_HZ,
         gain: 0.12,
         voice: "drone"
       });
       if (generation !== audioGeneration) return;
       await XenAudio.startDrone({
         id: "ji-upper",
-        frequency: baseFrequency() * currentRatio(),
+        frequency: ROOT_HZ * currentRatio(),
         gain: 0.1,
         voice: "drone"
       });
@@ -452,145 +197,21 @@
       if (!playingDrone || !window.XenAudio) return;
       XenAudio.updateDrone({
         id: "ji-root",
-        frequency: baseFrequency(),
+        frequency: ROOT_HZ,
         gain: 0.12,
         rampTime: 0.015
       });
       XenAudio.updateDrone({
         id: "ji-upper",
-        frequency: baseFrequency() * currentRatio(),
+        frequency: ROOT_HZ * currentRatio(),
         gain: 0.1,
         rampTime: 0.015
       });
     }
 
-    async function triggerNote(note, duration = 0.72, gainValue = 0.17) {
-      if (!(await resumeAudio())) return;
-      XenAudio.playRatio({
-        rootFrequency: baseFrequency(),
-        ratio: note.ratioValue,
-        duration,
-        gain: gainValue,
-        voice: "default"
-      });
-    }
-
-    function addCurrentNote() {
-      const note = currentNote();
-      if (note.ratioLabel === "2/1") {
-        statusText.textContent = "2/1 repeats the root. Choose a pitch below the octave.";
-        return;
-      }
-      const duplicate = scaleNotes.some(existing => Math.abs(existing.cents - note.cents) < 1);
-      if (duplicate) {
-        statusText.textContent = `${note.ratioLabel} is already in the scale.`;
-        return;
-      }
-      scaleNotes.push(note);
-      sortScale();
-      renderScale();
-      statusText.textContent = `Added ${note.ratioLabel} to the scale.`;
-      triggerNote(note);
-    }
-
-    function sortScale() {
-      scaleNotes.sort((a, b) => a.cents - b.cents);
-    }
-
-    function removeScaleNote(cents) {
-      const index = scaleNotes.findIndex(note => Math.abs(note.cents - cents) < 0.5);
-      if (index < 0 || scaleNotes[index].pinned) return;
-      const label = scaleNotes[index].ratioLabel;
-      scaleNotes.splice(index, 1);
-      renderScale();
-      statusText.textContent = `Removed ${label} from the scale.`;
-    }
-
-    function renderScale() {
-      scaleChips.replaceChildren();
-
-      const degrees = scaleNotes.filter(note => note.exact);
-      scaleCount.textContent = "Scale · " + degrees.length + (degrees.length < 5 ? " of 5" : " notes");
-      const build = document.getElementById("build");
-      build.disabled = degrees.length !== scaleNotes.length;
-      build.textContent = build.disabled ? "Remove free pitches to practise" : "Use in scale exercise";
-
-      scaleNotes.forEach(note => {
-        const chip = document.createElement("button");
-        chip.type = "button";
-        chip.className = `scaleChip${note.pinned ? " root" : ""}`;
-        chip.title = note.name;
-        chip.innerHTML = `<strong>${note.ratioLabel}</strong>`;
-        chip.addEventListener("click", () => triggerNote(note));
-
-        const pair = document.createElement("div");
-        pair.className = "chipGroup";
-        pair.append(chip);
-        if (!note.pinned) {
-          const remove = document.createElement("button");
-          remove.type = "button";
-          remove.className = "removeNote";
-          remove.textContent = "×";
-          remove.setAttribute("aria-label", "Remove " + note.ratioLabel);
-          pair.appendChild(remove);
-          remove.addEventListener("click", event => {
-            event.stopPropagation();
-            removeScaleNote(note.cents);
-          });
-        }
-
-        scaleChips.appendChild(pair);
-      });
-
-
-    }
-
-    document.querySelectorAll("[data-size]").forEach(control => {
-      control.onclick = async () => {
-        const generation = ++audioGeneration;
-        stopDrone();
-        if (!await resumeAudio() || generation !== audioGeneration) return;
-        XenAudio.stopNotes();
-        const chord = ["1/1","5/4","3/2","7/4"].slice(0, Number(control.dataset.size));
-        for (const ratio of chord) {
-          const interval = intervals.find(item => item.ratio === ratio);
-          XenAudio.playRatio({rootFrequency:baseFrequency(), ratio:interval.value, duration:1.8, gain:0.08});
-        }
-        statusText.textContent = "Heard " + chord.join(" · ");
-      };
-    });
-
-    let requested = "ji-ratio";
-    const topics = document.getElementById("topics");
-    function chooseTopic(item) {
-      requested = item.task;
-      for (const button of topics.children) button.setAttribute("aria-pressed", String(button.dataset.task === requested));
-      document.getElementById("guide").textContent = item.lab;
-      document.getElementById("chords").hidden = requested !== "ji-chord";
-      slider.value = intervals.find(note => note.ratio === item.ratio).cents.toFixed(1);
-      update();
-    }
-    window.addEventListener("message", event => {
-      if (event.source !== parent || event.origin !== location.origin || event.data?.type !== "ji-point") return;
-      requested = event.data.task;
-      Array.from(topics.children).find(button => button.dataset.task === requested)?.click();
-      window.scrollTo(0,0);
-    });
-    fetch("../lessons/just-intonation.json").then(response => response.json()).then(lesson => {
-      const items = [lesson.sections.title.intro, ...lesson.sections.exercises.items];
-      for (const item of items) {
-        const button = document.createElement("button");
-        button.textContent = item.point;
-        button.dataset.task = item.task;
-        button.onclick = () => chooseTopic(item);
-        topics.append(button);
-      }
-      chooseTopic(items.find(item => item.task === requested) || items[0]);
-    }).catch(() => { document.getElementById("guide").textContent = "Play the drone and slide the upper note to find a ratio."; });
-
     function layoutIntervalTicks() {
       const width = ticks.clientWidth;
-      const thumbInset = 9;
+      const thumbInset = 10;
       const travelWidth = Math.max(1, width - thumbInset * 2);
       const all = [...ticks.querySelectorAll(".tick")];
       all.forEach(tick => {
@@ -600,7 +221,7 @@
         tick.classList.remove("hidden");
       });
       // Where labels would collide, keep the simplest ratios (smallest n·d) and hide the rest.
-      const complexity = tick => ["1/1","2/1","3/2","5/4","7/4","9/8"].includes(tick.textContent) ? 0 : tick.textContent.split("/").reduce((a, b) => a * Number(b), 1);
+      const complexity = tick => ["1/1","2/1","3/2","5/4","4/3","7/4","9/8"].includes(tick.textContent) ? 0 : tick.textContent.split("/").reduce((a, b) => a * Number(b), 1);
       const shown = [];
       [...all].sort((a, b) => complexity(a) - complexity(b)).forEach(tick => {
         const r = tick.getBoundingClientRect();
@@ -608,10 +229,6 @@
         if (clash) tick.classList.add("hidden");
         else shown.push(r);
       });
-    }
-
-    function lissajousFrequenciesFor(interval) {
-      return { xFrequency: interval.n, yFrequency: interval.d, turnCount: 1 };
     }
 
     function resizeLissajousCanvas() {
@@ -637,18 +254,23 @@
       if (!visible) return;
       const { width, height } = resizeLissajousCanvas();
       const exact = exactInterval(currentCents());
-      renderedRatio = exact ? exact.value : currentRatio();
       const css = getComputedStyle(document.documentElement);
       const token = name => css.getPropertyValue(name).trim();
       const centerX = width / 2;
       const centerY = height / 2;
-      const radius = Math.max(12, Math.min(width, height) * 0.38);
+      const radius = Math.max(12, Math.min(width, height) * 0.45);
       const nearest = nearestInterval(currentCents());
-      const { xFrequency, yFrequency, turnCount } = lissajousFrequenciesFor(nearest);
-      const fullTurn = Math.PI * 2 * turnCount;
-      const pointCount = Math.max(1400, Math.ceil(Math.max(xFrequency, yFrequency) * turnCount * 700));
-      const phase = lissajousPhase;
 
+      // Trace the actual upper pitch over one repeat of the nearest JI pair.
+      // Between locks the ends separate and phase drifts with the pitch error.
+      const yFrequency = nearest.d;
+      const xFrequency = exact ? exact.n : currentRatio() * yFrequency;
+      const fullTurn = Math.PI * 2;
+      const pointCount = Math.max(1200, Math.ceil(xFrequency * 140));
+      // For reduced n/d, two odd terms retrace the same path at zero phase.
+      // Offset by half a lobe in that case so the complete figure is visible.
+      if (exact) lissajousPhase = (exact.n % 2 && exact.d % 2) ? Math.PI / (2 * exact.n) : 0;
+      const phase = lissajousPhase;
       lissajousCtx.clearRect(0, 0, width, height);
       lissajousCtx.save();
       lissajousCtx.translate(centerX, centerY);
@@ -699,17 +321,15 @@
       const exact = exactInterval(cents);
       const nearest = nearestInterval(cents);
       const ratio = currentRatio();
-      const root = baseFrequency();
       const label = exact ? exact.ratio : `${ratio.toFixed(4)}:1`;
-
-      document.getElementById("frequencies").textContent = root + " → " + Number((root * ratio).toFixed(2)) + " Hz";
       ratioText.textContent = label;
       const offBy = cents - nearest.cents;
       const offText = `${offBy > 0 ? "+" : "−"}${Math.abs(offBy).toFixed(1)}¢`;
       centsText.textContent = exact ? `${exact.cents.toFixed(2)}¢` : `${cents.toFixed(1)}¢`;
       ratioReadout.textContent = exact ? exact.name : `${offText} from ${nearest.ratio}`;
       lissajousCanvas.parentElement.classList.toggle("locked", Boolean(exact));
-      rootValue.textContent = `${root.toFixed(0)} Hz`;
+
+      slider.setAttribute("aria-valuetext", [label, ratioReadout.textContent, centsText.textContent].join(", "));
 
       ticks.querySelectorAll(".tick").forEach((tick, index) => {
         tick.classList.toggle("active", Boolean(exact) && intervals[index].ratio === exact.ratio);
@@ -745,7 +365,6 @@
       }
     });
 
-    addNoteButton.addEventListener("click", addCurrentNote);
     // Mouse/finger drags snap onto nearby ratios; the keyboard moves freely in fine steps.
     let dragging = false;
     slider.addEventListener("pointerdown", () => { dragging = true; slider.focus(); });
@@ -772,104 +391,35 @@
       const size = event.key.startsWith("Page") ? 1 : (event.shiftKey ? FINE_STEP : COARSE_STEP);
       adjust(steps[event.key] * size);
     });
-    rootSlider.addEventListener("input", update);
+
     window.addEventListener("resize", layoutIntervalTicks);
-
-    window.addEventListener("keydown", event => {
-      if (event.repeat) return;
-      const key = event.key.toLowerCase();
-      const index = keyboardKeys.indexOf(key);
-      if (index < 0) return;
-      const note = scaleNotes[index];
-      if (!note) return;
-      event.preventDefault();
-      triggerNote(note);
-    });
-
-    // Theme toggle (standalone): follows the device until pressed, then keeps the choice.
-    (() => {
-      const button = document.querySelector(".themeToggle");
-      const media = window.matchMedia("(prefers-color-scheme: dark)");
-      const isDark = () => {
-        const set = document.documentElement.dataset.theme;
-        return set ? set === "dark" : media.matches;
-      };
-      const sync = () => {
-        const dark = isDark();
-        const label = dark ? "Switch to light theme" : "Switch to dark theme";
-        button.classList.toggle("isDark", dark);
-        button.setAttribute("aria-pressed", String(dark));
-        button.setAttribute("aria-label", label);
-        button.title = label;
-      };
-      button.addEventListener("click", () => {
-        const next = isDark() ? "light" : "dark";
-        document.documentElement.dataset.theme = next;
-        try { localStorage.setItem("theme", next); } catch (e) {}
-        sync();
-      });
-      media.addEventListener("change", sync);
-      sync();
-    })();
-
-    // An explicit import opens a new draft, leaving the saved exercise alone.
-    document.getElementById("build").onclick = async () => {
-      try {
-        const {fromJiLab} = await import("../shared/xen/handoff.js");
-        const {tuning} = fromJiLab({rootHz:baseFrequency(), scaleNotes:scaleNotes.filter(note => note.exact)});
-        sessionStorage.setItem("nv:ji:draft", JSON.stringify(tuning));
-        window.parent.location.href = new URL("../studio/index.html?lesson=just-intonation&task=ji-scale&from=lab", location.href).href;
-      } catch (error) { statusText.textContent = "Could not open the scale exercise. " + error.message; }
-    };
-    // XenStudio also accepts free pitches in cents.
-    document.getElementById("sendButton").addEventListener("click", async () => {
-      const sendStatus = document.getElementById("sendStatus");
-      try {
-        const handoff = await import("../shared/xen/handoff.js");
-        const payload = handoff.fromJiLab({ rootHz: baseFrequency(), scaleNotes });
-        if (!handoff.send(payload)) {
-          sendStatus.textContent = "The browser would not store the handoff. Check that site storage is allowed.";
-          return;
-        }
-        audioGeneration += 1;
-        stopDrone();
-
-        if (window.parent !== window) {
-          window.parent.postMessage({ type: "lesson-handoff" }, window.location.origin);
-          sendStatus.textContent = "Sent to XenStudio.";
-        } else {
-          window.location.href = "../studio/xenroll.html?lesson=just-intonation";
-        }
-      } catch (error) {
-        sendStatus.textContent = `Could not send: ${error.message}`;
-      }
-    });
-
     window.addEventListener("lesson-audio-stop", () => {
-      audioGeneration += 1;
+      audioGeneration++;
       stopDrone();
-      window.XenAudio?.stopNotes();
     });
-    // Inside a lesson, the lesson page may set the theme.
     window.addEventListener("message", event => {
-      if (event.source !== window.parent) return;
+      if (event.source !== parent || event.origin !== location.origin) return;
       const message = event.data || {};
+      if (message.type === "ji-point") {
+        const interval = lockTargets.find(item => item.ratio === message.ratio);
+        if (interval) {
+          slider.value = interval.cents.toFixed(1);
+          update();
+        }
+      }
       if (message.type === "lesson-visible") {
         visible = message.active;
         if (visible) { layoutIntervalTicks(); requestDrawing(); }
       }
-      if (message.type === "lesson-theme" && (message.theme === "light" || message.theme === "dark")) {
+      if (message.type === "lesson-theme" && ["light","dark"].includes(message.theme)) {
         document.documentElement.dataset.theme = message.theme;
+        requestDrawing();
       }
     });
-    document.fonts?.ready.then(layoutIntervalTicks);
-
-    renderScale();
-
+    document.fonts.ready.then(layoutIntervalTicks);
     layoutIntervalTicks();
     update();
     new ResizeObserver(requestDrawing).observe(lissajousCanvas);
-    requestDrawing();
   </script>
 </body>
 </html>

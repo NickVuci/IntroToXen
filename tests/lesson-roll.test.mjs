@@ -40,7 +40,7 @@ test('each JI objective has a video cue, lab ratio, task and three answerable qu
   assert.equal(sections.title.objectives.length, items.length + 1);
   const points = [sections.title.intro, ...items];
   for (const [i, item] of points.entries()) {
-    assert.ok(item.point && sections.title.objectives[i] && item.lab && (!i || item.studio.view));
+    assert.ok(item.point && sections.title.objectives[i] && (!i || item.studio.view));
     assert.match(item.ratio, /^\d+\/\d+$/);
     assert.ok(item.cue > (points[i - 1]?.cue ?? -1) && item.cue * 1000 < sections.animation.durationMs);
     assert.equal(item.questions.length, 3);
