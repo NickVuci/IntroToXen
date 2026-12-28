@@ -261,10 +261,10 @@
       const radius = Math.max(12, Math.min(width, height) * 0.45);
       const nearest = nearestInterval(currentCents());
 
-      // Trace the actual upper pitch over one repeat of the nearest JI pair.
-      // Between locks the ends separate and phase drifts with the pitch error.
+      // Draw whole cycles so the curve always closes. Phase drift shows detuning
+      // while the audio follows the actual slider pitch.
+      const xFrequency = nearest.n;
       const yFrequency = nearest.d;
-      const xFrequency = exact ? exact.n : currentRatio() * yFrequency;
       const fullTurn = Math.PI * 2;
       const pointCount = Math.max(1200, Math.ceil(xFrequency * 140));
       // For reduced n/d, two odd terms retrace the same path at zero phase.
@@ -299,6 +299,7 @@
         lissajousCtx.strokeStyle = token("--blue");
         lissajousCtx.lineWidth = 1.8;
       }
+      lissajousCtx.closePath();
       lissajousCtx.stroke();
       lissajousCtx.restore();
       // Off a ratio the figure turns, faster the further off; locked, it holds still.
