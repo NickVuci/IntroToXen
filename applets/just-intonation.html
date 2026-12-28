@@ -59,15 +59,41 @@
       .ticks,.ticks .tick {min-height:32px;height:32px}
       #ratioSlider {height:30px}
     }
-    .guide {display:flex;align-items:center;gap:12px;font:15px/1.4 system-ui;color:var(--ink);width:100%;max-width:650px;margin:auto}
-    .guide strong {color:var(--gold-ink)}
-    .guide div {flex:1}
-    .guide button {flex:none;min-height:44px;padding:6px 10px;font:600 14px system-ui}
-    .panel button:active {transform:scale(.96)}
-    @media(max-width:420px){.guide{font-size:14px;gap:6px}.guide button{padding-inline:6px}}
+    .guide {
+      display:grid;grid-template-columns:1fr auto;gap:8px 18px;align-items:center;
+      width:min(100%,650px);margin:auto;position:relative;padding-bottom:10px;
+    }
+    #caption {align-self:start}
+    #topic {display:block;font:600 clamp(22px,3.5vw,29px)/1.1 var(--font-display);color:var(--burgundy-ink);margin-bottom:5px}
+    #hint {display:block;font:400 15px/1.38 system-ui;color:var(--ink);min-height:2.76em;text-wrap:pretty}
+    #listen {
+      display:flex;gap:8px;align-items:center;justify-content:center;min-height:44px;width:122px;
+      color:var(--gold-ink);background:none;border:1px solid var(--gold);border-radius:24px;
+      font:600 14px system-ui;padding:5px;letter-spacing:0
+    }
+    #listen:before {content:"";width:0;height:0;border-block:6px solid transparent;border-left:9px solid currentColor}
+    #listen.pause:before {height:12px;width:4px;border:0;border-inline:3px solid currentColor}
+    #listen:hover {background:var(--gold-soft)}
+    #progress {position:absolute;bottom:0;left:0;width:100%;height:2px;transform-origin:left;background:var(--gold)}
+    .track {position:relative}
+    .route {position:absolute;inset:0 10px;pointer-events:none}
+    #target {position:absolute;top:50%;width:26px;height:26px;border:1.5px solid var(--gold-ink);border-radius:50%;transform:translate(-50%,-50%)}
+    .adjust button:active,#listen:active {transform:scale(.96)}
+    @media(max-width:560px) {
+      .guide{gap:8px}
+      #listen{width:103px;font-size:13px;gap:6px}
+      #hint{font-size:14px;min-height:5.52em}
+    }
+    @media(max-width:365px) {
+      #listen{width:94px;font-size:12px}
+      #hint{font-size:13px}
+      #topic{font-size:20px}
+    }
     @media(max-height:350px){
-      .guide{grid-column:1;grid-row:1;font-size:13px;display:block}
-      .guide button{margin-top:4px;min-height:34px}
+      .guide{grid-column:1;grid-row:1;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:0 6px 4px 0}
+      #topic{font-size:19px;margin:0}
+      #hint{font-size:13px;line-height:1.3;min-height:3.9em}
+      #listen{font-size:13px;min-height:34px;width:108px}
       canvas{grid-column:2;grid-row:1}
       .tuning{grid-row:2}
     }
@@ -77,8 +103,12 @@
 <body>
   <main class="panel">
     <div class="guide">
-      <div aria-live="polite"><strong id="topic">Lissajous figure</strong> <span id="hint">Two waves draw this curve. The steady 220 Hz drone moves it up and down. Slide to change the sideways motion.</span></div>
-      <button id="listen">Hear beats</button>
+      <div id="caption" aria-live="polite" aria-atomic="true">
+        <strong id="topic">Lissajous figure</strong>
+        <span id="hint">The steady drone moves a dot up and down. The other note moves it side to side.</span>
+      </div>
+      <button id="listen"><span>Start guide</span></button>
+      <div id="progress" hidden></div>
     </div>
     <canvas id="lissajousCanvas" role="img" aria-label="Lissajous figure of the two pitches"></canvas>
     <div class="readout">
@@ -87,7 +117,10 @@
       <span id="centsText"></span>
     </div>
     <div class="tuning">
-      <input id="ratioSlider" aria-label="Interval above 220 Hz" type="range" min="0" max="1200" step="0.1" value="702">
+      <div class="track">
+        <input id="ratioSlider" aria-label="Interval above 220 Hz" type="range" min="0" max="1200" step="0.1" value="702">
+        <div class="route" aria-hidden="true"><span id="target" hidden></span></div>
+      </div>
       <div class="ticks" id="ticks"></div>
     </div>
     <div class="adjust">
@@ -184,15 +217,15 @@
       await XenAudio.startDrone({
         id: "ji-root",
         frequency: ROOT_HZ,
-        gain: 0.075,
-        voice: "bright"
+        gain: 0.12,
+        voice: "drone"
       });
       if (generation !== audioGeneration) return;
       await XenAudio.startDrone({
         id: "ji-upper",
         frequency: ROOT_HZ * currentRatio(),
-        gain: 0.065,
-        voice: "bright"
+        gain: 0.1,
+        voice: "drone"
       });
       if (generation !== audioGeneration) return;
       playingDrone = true;
@@ -215,13 +248,13 @@
       XenAudio.updateDrone({
         id: "ji-root",
         frequency: ROOT_HZ,
-        gain: 0.075,
+        gain: 0.12,
         rampTime: 0.015
       });
       XenAudio.updateDrone({
         id: "ji-upper",
         frequency: ROOT_HZ * currentRatio(),
-        gain: 0.065,
+        gain: 0.1,
         rampTime: 0.015
       });
     }
@@ -261,14 +294,58 @@
       return { width: rect.width, height: rect.height };
     }
 
+    // Slow-motion projection. The dot and its two guides show how a point on
+    // the figure combines the horizontal pitch with the fixed vertical drone.
+    function drawTracer(ctx, radius, x, y, token) {
+      ctx.save();
+      ctx.strokeStyle = token("--ink-muted");
+      ctx.globalAlpha = 0.36;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 4]);
+      ctx.beginPath();
+      ctx.moveTo(-radius, y);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x, radius);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      for (const [px, py, color] of [[-radius,y,"--gold-ink"], [x,radius,"--blue"], [x,y,"--ink"]]) {
+        ctx.fillStyle = token(color);
+        ctx.beginPath();
+        ctx.arc(px, py, color === "--ink" ? 4.5 : 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    const fullTurn = Math.PI * 2;
+    // Two odd terms retrace the same path at zero phase. Offset by half
+    // a lobe in that case so the complete figure is visible.
+    function lockPhase({n, d}) {
+      return n % 2 && d % 2 ? Math.PI / (2 * n) : 0;
+    }
+
+    function traceCurve(ctx, radius, {n, d}, phase, opacity = 1) {
+      // Draw whole cycles so the curve always closes.
+      const pointCount = Math.max(1200, n * 140);
+      ctx.globalAlpha = opacity;
+      ctx.beginPath();
+      for (let i = 0; i <= pointCount; i++) {
+        const t = i / pointCount * fullTurn;
+        ctx.lineTo(Math.sin(t * n) * radius, Math.sin(t * d + phase) * radius);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+
     // An exact ratio is stationary. Redraw it only for input or resizing.
-    let visible = true, drawing = 0;
+    let visible = parent === window, drawing = 0;
     function requestDrawing() {
       if (!drawing && visible) drawing = requestAnimationFrame(drawLissajousFrame);
     }
     function drawLissajousFrame() {
       drawing = 0;
       if (!visible) return;
+      if (tour && !tour.paused) advanceGuide(performance.now());
       const { width, height } = resizeLissajousCanvas();
       const exact = exactInterval(currentCents());
       const css = getComputedStyle(document.documentElement);
@@ -278,31 +355,14 @@
       const radius = Math.max(12, Math.min(width, height) * 0.45);
       const nearest = nearestInterval(currentCents());
 
-      // Draw whole cycles so the curve always closes. Phase drift shows detuning
-      // while the audio follows the actual slider pitch.
-      const xFrequency = nearest.n;
-      const yFrequency = nearest.d;
-      const fullTurn = Math.PI * 2;
-      const pointCount = Math.max(1200, Math.ceil(xFrequency * 140));
-      // For reduced n/d, two odd terms retrace the same path at zero phase.
-      // Offset by half a lobe in that case so the complete figure is visible.
-      if (exact) lissajousPhase = (exact.n % 2 && exact.d % 2) ? Math.PI / (2 * exact.n) : 0;
-      const phase = lissajousPhase;
+      const locked = exact && !tour?.travelling;
+      if (locked) lissajousPhase = lockPhase(exact);
       lissajousCtx.clearRect(0, 0, width, height);
       lissajousCtx.save();
       lissajousCtx.translate(centerX, centerY);
-      lissajousCtx.beginPath();
       lissajousCtx.lineCap = "round";
       lissajousCtx.lineJoin = "round";
-      for (let i = 0; i <= pointCount; i += 1) {
-        const progress = i / pointCount;
-        const t = progress * fullTurn;
-        const x = Math.sin(t * xFrequency) * radius;
-        const y = Math.sin(t * yFrequency + phase) * radius;
-        if (i === 0) lissajousCtx.moveTo(x, y);
-        else lissajousCtx.lineTo(x, y);
-      }
-      if (exact) {
+      if (locked) {
         // locked: gold foil across the figure
         const foil = lissajousCtx.createLinearGradient(-radius, -radius, radius, radius);
         foil.addColorStop(0, token("--gold-lo"));
@@ -316,28 +376,51 @@
         lissajousCtx.strokeStyle = token("--blue");
         lissajousCtx.lineWidth = 1.8;
       }
-      lissajousCtx.closePath();
-      lissajousCtx.stroke();
-      lissajousCtx.restore();
-      // Off a ratio the figure turns, faster the further off; locked, it holds still.
-      if (!exact) {
-        // Scaled so even 0.1 cent off turns visibly (about one turn in 20 s),
-        // and larger detunings spin clearly faster.
-        const offBy = currentCents() - nearest.cents;
-        const now = performance.now();
-        const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
-        const speed = Math.min(15, 1.2 * Math.abs(offBy) ** 0.6); // radians per second
-        lissajousPhase = (lissajousPhase + Math.sign(offBy) * speed * dt + Math.PI * 2) % (Math.PI * 2);
+      const angle = (tour?.elapsed || 0) * fullTurn / 2800;
+      let xAngle = angle * nearest.value;
+      let yAngle = angle + lissajousPhase;
+      if (tour?.travelling) {
+        // Crossfade the two complete paths during a wide glide. Showing
+        // each intermediate ratio for a single frame would flash rapidly.
+        const scene = scenes[tour.index];
+        const from = nearestInterval(tour.from);
+        const to = nearestInterval(scene.to);
+        const mix = tour.travel;
+        const phase = lockPhase(to);
+        traceCurve(lissajousCtx, radius, from, tour.fromPhase, 1 - mix);
+        traceCurve(lissajousCtx, radius, to, phase, mix);
+        // Pick the nearest turn at the midpoint so the tracer joins both
+        // paths smoothly, even after several full cycles.
+        const mid = (tour.elapsed - tour.time + scene.delay + scene.glide / 2) / 2800;
+        const shift = Math.round(mid * (from.value - to.value)) * fullTurn;
+        xAngle = angle * from.value * (1 - mix) + (angle * to.value + shift) * mix;
+        yAngle = angle + tour.fromPhase * (1 - mix) + phase * mix;
+      } else {
+        traceCurve(lissajousCtx, radius, nearest, lissajousPhase);
       }
-      lastFrameTime = performance.now();
-      if (!exact) requestDrawing();
+      if (tour && !reduced.matches) {
+        drawTracer(lissajousCtx, radius, Math.sin(xAngle) * radius, Math.sin(yAngle) * radius, token);
+      }
+      lissajousCtx.restore();
+      const now = performance.now();
+      if (!exact && !tour?.paused && !tour?.travelling && !reduced.matches) {
+        // Around unison each beat tilts the ellipse once. In free play,
+        // magnify tiny detunings so even a tenth of a cent is visible.
+        const offBy = currentCents() - nearest.cents;
+        const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+        const speed = tour && nearest.ratio === "1/1"
+          ? Math.PI * ROOT_HZ * (currentRatio() - 1)
+          : Math.sign(offBy) * Math.min(15, 1.2 * Math.abs(offBy) ** 0.6);
+        lissajousPhase = (lissajousPhase + speed * dt + fullTurn) % fullTurn;
+        requestDrawing();
+      }
+      lastFrameTime = now;
     }
 
     function update() {
-      if (guided) describeFifth();
       requestDrawing();
       const cents = currentCents();
-      const exact = exactInterval(cents);
+      const exact = !tour?.travelling && exactInterval(cents);
       const nearest = nearestInterval(cents);
       const ratio = currentRatio();
       const label = exact ? exact.ratio : `${ratio.toFixed(4)}:1`;
@@ -348,7 +431,12 @@
       ratioReadout.textContent = exact ? exact.name : `${offText} from ${nearest.ratio}`;
       lissajousCanvas.parentElement.classList.toggle("locked", Boolean(exact));
 
-      slider.setAttribute("aria-valuetext", [label, ratioReadout.textContent, centsText.textContent].join(", "));
+      if (tour?.travelling) {
+        // Skip the rapid succession of nearby ratio names during long slides.
+        ratioText.textContent = Math.round(ROOT_HZ * ratio) + " Hz";
+        ratioReadout.textContent = "over 220 Hz";
+      }
+      slider.setAttribute("aria-valuetext", [ratioText.textContent, ratioReadout.textContent, centsText.textContent].join(", "));
 
       ticks.querySelectorAll(".tick").forEach((tick, index) => {
         tick.classList.toggle("active", Boolean(exact) && intervals[index].ratio === exact.ratio);
@@ -366,6 +454,7 @@
       tick.title = interval.name;
       tick.setAttribute("aria-label", `Choose ${interval.name}, ${interval.ratio}`);
       tick.addEventListener("click", () => {
+        takeControl();
         slider.value = interval.cents.toFixed(1);
         update();
       });
@@ -375,26 +464,105 @@
     const listen = document.getElementById("listen");
     const topic = document.getElementById("topic");
     const hint = document.getElementById("hint");
+    const caption = document.getElementById("caption");
+    const progress = document.getElementById("progress");
+    const target = document.getElementById("target");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const intro = [topic.textContent, hint.textContent];
     const fifth = lockTargets.find(item => item.ratio === "3/2");
-    const intro = [topic.textContent, hint.textContent, listen.textContent];
-    let guided = false;
+    // Beating is audible between the fundamentals even with the soft drone.
+    const nearUnison = J.cents(222, ROOT_HZ);
+    const scenes = [
+      { title: "Follow the drone", text: "The drone holds 220 Hz. Listen as the other note slides down to meet it.",
+        to: 0, delay: 1200, glide: 2200, hold: 2200 },
+      { title: "Hear the beats", text: "At 222 Hz against 220 Hz, the sound swells and fades twice a second. That’s beating.",
+        to: nearUnison, delay: 450, glide: 1600, hold: 4550 },
+      { title: "Lock into unison", text: "Listen as the beats slow down. At 1/1 the pulsing stops and the curve holds still.",
+        to: 0, delay: 600, glide: 4100, hold: 2400 },
+      { title: "A pure fifth", text: "At 3/2, three sideways cycles fit two vertical cycles. The dot ends where it began.",
+        to: fifth.cents, delay: 550, glide: 2300, hold: 5600 }
+    ];
+    const duration = scene => scene.delay + scene.glide + scene.hold;
+    const total = scenes.reduce((sum, scene) => sum + duration(scene), 0);
+    let tour = null;
+    let replay = false;
 
-    function showGuide([name, text, action]) {
-      topic.textContent = name;
+    function showCaption(title, text) {
+      topic.textContent = title;
       hint.textContent = text;
-      listen.textContent = action;
+      caption.getAnimations().forEach(animation => animation.cancel());
+      if (!reduced.matches) caption.animate([
+        {opacity: 0, transform: "translateY(5px)"},
+        {opacity: 1, transform: "translateY(0)"}
+      ], {duration: 560, easing: "ease-out"});
     }
 
-    function describeFifth() {
-      const offset = currentCents() - Number(fifth.cents.toFixed(1));
-      if (Math.abs(offset) > 15) {
-        guided = false;
-        showGuide(intro);
-      } else if (Math.abs(offset) < 0.05) {
-        showGuide(["Pure fifth", "Three cycles fit against two. The harmonics meet at 660 Hz, the beats stop and the figure holds still.", "Hear beats"]);
+    function guideButton(label, running = false) {
+      listen.querySelector("span").textContent = label;
+      listen.classList.toggle("pause", running);
+    }
+
+    function enterScene(index) {
+      const scene = scenes[index];
+      tour.index = index;
+      tour.from = currentCents();
+      tour.fromPhase = lissajousPhase;
+      tour.travel = 0;
+      tour.travelling = false;
+      if (index === 0 && tour.from === 0) {
+        showCaption(scene.title, "Both notes are at 220 Hz. Listen to the steady sound of unison.");
+      } else if (scene.to === fifth.cents && reduced.matches) {
+        showCaption(scene.title, "At 3/2 the upper note vibrates three times for every two vibrations of the drone.");
       } else {
-        showGuide(["Beating", "Hear the pulsing? Two harmonics are slightly apart. Tune toward 3/2 and listen as the beats slow.", "Lock 3/2"]);
+        showCaption(scene.title, scene.text);
       }
+      target.style.left = (scene.to / 1200 * 100) + "%";
+      target.hidden = false;
+    }
+
+    function endGuide(finished = false) {
+      if (!tour) return;
+      const stop = finished && tour.startedAudio;
+      tour = null;
+      replay = finished;
+      progress.hidden = target.hidden = true;
+      guideButton(finished ? "Replay" : "Start guide");
+      if (finished) showCaption("Your turn", "Try 5/4. Nudge it up a cent, then bring it back and watch the pattern settle.");
+      else showCaption(...intro);
+      if (stop) stopDrone();
+      requestDrawing();
+    }
+
+    // One clock drives the actual range input, audio, drawing and captions.
+    // Pauses and suspended browser tabs must never skip a listening step.
+    function advanceGuide(now) {
+      const dt = Math.max(0, Math.min(100, now - tour.last));
+      tour.last = now;
+      tour.elapsed += dt;
+      tour.time += dt;
+      progress.style.transform = "scaleX(" + Math.min(1, tour.elapsed / total) + ")";
+      let scene = scenes[tour.index];
+      if (tour.time >= duration(scene)) {
+        if (tour.index === scenes.length - 1) {
+          endGuide(true);
+          return;
+        }
+        tour.time -= duration(scene);
+        enterScene(tour.index + 1);
+        scene = scenes[tour.index];
+      }
+      const u = Math.min(1, Math.max(0, (tour.time - scene.delay) / scene.glide));
+      const eased = u * u * (3 - 2 * u);
+      tour.travel = eased;
+      target.hidden = u >= 1;
+      const value = Number((tour.from + (scene.to - tour.from) * eased).toFixed(1));
+      const travelling = Math.abs(scene.to - tour.from) > 50 && u > 0 && u < 1;
+      if (value !== currentCents() || travelling !== tour.travelling) {
+        tour.travelling = travelling;
+        slider.value = String(value);
+        update();
+      }
+      requestDrawing();
     }
 
     async function play() {
@@ -405,29 +573,54 @@
       finally { audioButton.disabled = false; }
     }
 
-    listen.onclick = () => {
-      // Five cents sharp gives about two beats per second at the shared 660 Hz partial.
-      const detune = !guided || Boolean(exactInterval(currentCents()));
-      guided = true;
-      slider.value = (fifth.cents + (detune ? 5 : 0)).toFixed(1);
-      update();
-      play();
-    };
-
-    audioButton.addEventListener("click", () => {
-      if (playingDrone) {
+    listen.onclick = async () => {
+      if (tour && !tour.paused) {
+        tour.paused = true;
         stopDrone();
+        guideButton("Resume");
         return;
       }
-      play();
+      if (audioButton.disabled) return;
+      const startedAudio = !playingDrone;
+      await play();
+      if (!playingDrone || !visible) return;
+      if (!tour) {
+        tour = {elapsed: 0, time: 0, startedAudio};
+        progress.style.transform = "scaleX(0)";
+        progress.hidden = false;
+        enterScene(0);
+      }
+      tour.paused = false;
+      tour.last = lastFrameTime = performance.now();
+      guideButton("Pause", true);
+      requestDrawing();
+    };
+
+    function takeControl() {
+      if (tour) {
+        const travelling = tour.travelling;
+        endGuide();
+        if (travelling) update();
+      } else if (replay) {
+        replay = false;
+        showCaption(...intro);
+        guideButton("Start guide");
+      }
+    }
+
+    audioButton.addEventListener("click", () => {
+      takeControl();
+      if (playingDrone) stopDrone();
+      else play();
     });
 
     // Mouse/finger drags snap onto nearby ratios; the keyboard moves freely in fine steps.
     let dragging = false;
-    slider.addEventListener("pointerdown", () => { dragging = true; slider.focus(); });
+    slider.addEventListener("pointerdown", () => { takeControl(); dragging = true; slider.focus(); });
     window.addEventListener("pointerup", () => { dragging = false; });
     window.addEventListener("pointercancel", () => { dragging = false; });
     slider.addEventListener("input", () => {
+      takeControl();
       if (dragging) {
         const nearest = nearestInterval(currentCents());
         if (Math.abs(nearest.cents - currentCents()) <= SNAP_CENTS) slider.value = nearest.cents.toFixed(1);
@@ -435,6 +628,7 @@
       update();
     });
     function adjust(amount) {
+      takeControl();
       slider.value = Math.max(0, Math.min(1200, currentCents() + amount)).toFixed(1);
       update();
     }
@@ -449,8 +643,16 @@
       adjust(steps[event.key] * size);
     });
 
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && tour) {
+        takeControl();
+        audioGeneration++;
+        stopDrone();
+      }
+    });
     window.addEventListener("resize", layoutIntervalTicks);
     window.addEventListener("lesson-audio-stop", () => {
+      takeControl();
       audioGeneration++;
       stopDrone();
     });
@@ -460,12 +662,15 @@
       if (message.type === "ji-point") {
         const interval = lockTargets.find(item => item.ratio === message.ratio);
         if (interval) {
+          takeControl();
           slider.value = interval.cents.toFixed(1);
           update();
         }
       }
       if (message.type === "lesson-visible") {
+        const entering = !visible && message.active;
         visible = message.active;
+        if (entering && !tour && !reduced.matches) showCaption(...intro);
         if (visible) { layoutIntervalTicks(); requestDrawing(); }
       }
       if (message.type === "lesson-theme" && ["light","dark"].includes(message.theme)) {
