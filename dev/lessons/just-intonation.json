@@ -65,7 +65,7 @@
     "lab": {
       "enabled": true,
       "label": "Lab",
-      "file": "applets/just-intonation.html?v=figure1",
+      "file": "applets/just-intonation.html?v=figure2",
       "prompt": "Slide the pitch and watch the figure settle at a just interval.",
       "ariaLabel": "Explore just intervals with Lissajous figures"
     },
