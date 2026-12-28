@@ -14,7 +14,7 @@
     .panel {
       width:min(100%,820px); height:100dvh; margin:auto;
       padding:clamp(8px,2vh,24px) clamp(14px,4vw,32px);
-      display:grid; grid-template-rows:minmax(116px,1fr) auto auto auto;
+      display:grid; grid-template-rows:auto minmax(110px,1fr) auto auto auto;
       gap:clamp(4px,1.4vh,14px);
     }
     canvas {display:block;width:100%;height:100%;min-height:0}
@@ -59,10 +59,27 @@
       .ticks,.ticks .tick {min-height:32px;height:32px}
       #ratioSlider {height:30px}
     }
+    .guide {display:flex;align-items:center;gap:12px;font:15px/1.4 system-ui;color:var(--ink);width:100%;max-width:650px;margin:auto}
+    .guide strong {color:var(--gold-ink)}
+    .guide div {flex:1}
+    .guide button {flex:none;min-height:44px;padding:6px 10px;font:600 14px system-ui}
+    .panel button:active {transform:scale(.96)}
+    @media(max-width:420px){.guide{font-size:14px;gap:6px}.guide button{padding-inline:6px}}
+    @media(max-height:350px){
+      .guide{grid-column:1;grid-row:1;font-size:13px;display:block}
+      .guide button{margin-top:4px;min-height:34px}
+      canvas{grid-column:2;grid-row:1}
+      .tuning{grid-row:2}
+    }
   </style>
+  <link rel="stylesheet" href="../shared/lesson-touch.css">
 </head>
 <body>
   <main class="panel">
+    <div class="guide">
+      <div aria-live="polite"><strong id="topic">Lissajous figure</strong> <span id="hint">Two waves draw this curve. The steady 220 Hz drone moves it up and down. Slide to change the sideways motion.</span></div>
+      <button id="listen">Hear beats</button>
+    </div>
     <canvas id="lissajousCanvas" role="img" aria-label="Lissajous figure of the two pitches"></canvas>
     <div class="readout">
       <strong id="ratioText"></strong>
@@ -167,15 +184,15 @@
       await XenAudio.startDrone({
         id: "ji-root",
         frequency: ROOT_HZ,
-        gain: 0.12,
-        voice: "drone"
+        gain: 0.075,
+        voice: "bright"
       });
       if (generation !== audioGeneration) return;
       await XenAudio.startDrone({
         id: "ji-upper",
         frequency: ROOT_HZ * currentRatio(),
-        gain: 0.1,
-        voice: "drone"
+        gain: 0.065,
+        voice: "bright"
       });
       if (generation !== audioGeneration) return;
       playingDrone = true;
@@ -198,13 +215,13 @@
       XenAudio.updateDrone({
         id: "ji-root",
         frequency: ROOT_HZ,
-        gain: 0.12,
+        gain: 0.075,
         rampTime: 0.015
       });
       XenAudio.updateDrone({
         id: "ji-upper",
         frequency: ROOT_HZ * currentRatio(),
-        gain: 0.1,
+        gain: 0.065,
         rampTime: 0.015
       });
     }
@@ -317,6 +334,7 @@
     }
 
     function update() {
+      if (guided) describeFifth();
       requestDrawing();
       const cents = currentCents();
       const exact = exactInterval(cents);
@@ -354,16 +372,54 @@
       ticks.appendChild(tick);
     });
 
-    audioButton.addEventListener("click", async () => {
+    const listen = document.getElementById("listen");
+    const topic = document.getElementById("topic");
+    const hint = document.getElementById("hint");
+    const fifth = lockTargets.find(item => item.ratio === "3/2");
+    const intro = [topic.textContent, hint.textContent, listen.textContent];
+    let guided = false;
+
+    function showGuide([name, text, action]) {
+      topic.textContent = name;
+      hint.textContent = text;
+      listen.textContent = action;
+    }
+
+    function describeFifth() {
+      const offset = currentCents() - Number(fifth.cents.toFixed(1));
+      if (Math.abs(offset) > 15) {
+        guided = false;
+        showGuide(intro);
+      } else if (Math.abs(offset) < 0.05) {
+        showGuide(["Pure fifth", "Three cycles fit against two. The harmonics meet at 660 Hz, the beats stop and the figure holds still.", "Hear beats"]);
+      } else {
+        showGuide(["Beating", "Hear the pulsing? Two harmonics are slightly apart. Tune toward 3/2 and listen as the beats slow.", "Lock 3/2"]);
+      }
+    }
+
+    async function play() {
+      if (playingDrone || audioButton.disabled) return;
+      audioButton.disabled = true;
+      try { await startDrone(); updateDroneFrequency(); }
+      catch { stopDrone(); statusText.classList.remove("srOnly"); statusText.textContent = "Could not play audio."; }
+      finally { audioButton.disabled = false; }
+    }
+
+    listen.onclick = () => {
+      // Five cents sharp gives about two beats per second at the shared 660 Hz partial.
+      const detune = !guided || Boolean(exactInterval(currentCents()));
+      guided = true;
+      slider.value = (fifth.cents + (detune ? 5 : 0)).toFixed(1);
+      update();
+      play();
+    };
+
+    audioButton.addEventListener("click", () => {
       if (playingDrone) {
         stopDrone();
         return;
       }
-      try {
-        await startDrone();
-      } catch (error) {
-        stopDrone();
-      }
+      play();
     });
 
     // Mouse/finger drags snap onto nearby ratios; the keyboard moves freely in fine steps.
