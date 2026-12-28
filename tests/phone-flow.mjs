@@ -45,12 +45,21 @@ try {
   assert.equal(await lab.locator('#hint').evaluate(el => getComputedStyle(el).userSelect), 'none');
   await lab.locator('#listen').tap();
   await lab.getByText('Stop drone',{exact:true}).waitFor();
-  assert.equal(await lab.locator('#topic').textContent(), 'Beating');
-  await lab.locator('#listen').tap();
-  assert.equal(await lab.locator('#ratioText').textContent(), '3/2');
-  await lab.locator('#audioButton').tap();
-  await lab.locator('#audioButton').tap();
+  assert.equal(await lab.locator('#topic').textContent(), 'Follow the drone');
+  await page.waitForFunction(() => {
+    const slider = document.querySelector('#section-lab iframe').contentDocument.querySelector('#ratioSlider');
+    return slider.valueAsNumber > 0 && slider.valueAsNumber < 680;
+  });
+  await lab.getByRole('button', {name:'Pause', exact:true}).tap();
+  const paused = await lab.locator('#ratioSlider').inputValue();
+  await page.waitForTimeout(150);
+  assert.equal(await lab.locator('#ratioSlider').inputValue(), paused);
+  assert.equal(await lab.locator('#audioButton').textContent(), 'Play drone');
+  await lab.getByRole('button', {name:'Resume'}).tap();
   await lab.getByText('Stop drone',{exact:true}).waitFor();
+  await lab.getByRole('button', {name:'Choose Perfect fifth, 3/2'}).tap();
+  assert.equal(await lab.locator('#listen').textContent(), 'Start guide');
+  assert.equal(await lab.locator('#ratioText').textContent(), '3/2');
   const value = Number(await lab.locator('#ratioSlider').inputValue());
   await lab.locator('[data-step="0.1"]').tap();
   assert.equal(Number(await lab.locator('#ratioSlider').inputValue()), Number((value+.1).toFixed(1)));
