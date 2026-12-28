@@ -70,7 +70,7 @@ Labs are purpose-built (sliders, drones, Lissajous figures) and need not resembl
 
 Write each title-page goal as a short, broad statement of something the learner can explain or do. Choose goals that fit the topic. Keep specific ratios, note counts, examples and completion rules in the activities. The JI goals illustrate the level of detail, and other lessons can use different verbs, subjects and numbers of goals.
 
-The JI lab isolates two pitches. Move the upper pitch against the drone and watch the Lissajous figure settle at exact ratios. Scale building, melody writing, chord building and harmony writing belong to Exercises. Each objective links to a video cue, an interval and three questions.
+The JI lab isolates two pitches. Move the upper pitch against the drone and watch the Lissajous figure settle at exact ratios. Scale building, melody writing, chord building and harmony writing belong to Exercises. The title page summarizes three broad goals. Exercises and the quiz retain video cues and lab links for the five review topics.
 
 Saved fragments, scales, chords, temperaments, comma pumps, layouts and compositions can be reused later. Prior work never constrains new work.
 
