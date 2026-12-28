@@ -1,0 +1,13 @@
+/* Keep rapid taps on the controls. Preserve keyboard focus and editable fields. */
+body, body * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button, a, label, summary { touch-action: manipulation; }
+input:not([type=range]):not([type=checkbox]), textarea, [contenteditable=true] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
