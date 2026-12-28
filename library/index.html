@@ -503,23 +503,17 @@ h2,h3{color:var(--nv-burgundy-ink)}
   <div class="dock-in" id="dock"></div>
 </aside>
 
-<script src="../audio/synth.js"></script>
+<script src="../audio/synth.js?v=harmonic1"></script>
 <script type="module">
 // Math: shared/xen/ji.js (on xen-tune-core). Sound: audio/synth.js (XenAudio). No page-local copies.
 import * as J from "../shared/xen/ji.js";
+import { INTERVAL_NAMES } from "../shared/xen/names.js";
 (function(){
 "use strict";
 const ODDS=[1,3,5,7,9,11,13,15];
 const PR=[...J.PRIMES];
 const EDO_SHOW=[12,17,19,22,24,31,41,46,53,72];
-const NAMES={
- "1/1":"unison","2/1":"octave","3/2":"perfect fifth","4/3":"perfect fourth","5/4":"major third","8/5":"minor sixth",
- "6/5":"minor third","5/3":"major sixth","9/8":"major whole tone","16/9":"Pythagorean minor seventh","10/9":"minor whole tone",
- "9/5":"just minor seventh","15/8":"just major seventh","16/15":"diatonic semitone","7/4":"harmonic seventh","8/7":"septimal whole tone",
- "7/6":"septimal minor third","12/7":"septimal major sixth","9/7":"septimal major third","14/9":"septimal minor sixth",
- "7/5":"septimal tritone","10/7":"greater septimal tritone","11/8":"undecimal superfourth","16/11":"undecimal subfifth",
- "11/9":"undecimal neutral third","18/11":"undecimal neutral sixth","12/11":"undecimal neutral second","11/10":"greater undecimal neutral second",
- "13/8":"tridecimal neutral sixth","16/13":"tridecimal neutral third","13/12":"tridecimal 2/3-tone",
+const NAMES={...INTERVAL_NAMES,
  "81/80":"syntonic comma","64/63":"septimal comma","225/224":"marvel comma","126/125":"starling comma","243/242":"rastma",
  "100/99":"ptolemisma","121/120":"biyatisma","144/143":"grossma","169/168":"buzurgisma","196/195":"mynucuma",
  "99/98":"mothwellsma","50/49":"jubilisma","49/48":"slendro diesis","36/35":"septimal diesis","45/44":"undecimal diesis",
@@ -559,11 +553,10 @@ function build(){
 }
 
 /* ---------- audio ---------- */
-/* Sound comes from the shared engine (audio/synth.js). This page adds its two timbres to it. */
+/* Sound comes from the shared engine (audio/synth.js), which has the harmonic timbre. This page adds a plain sine. */
 const A=window.XenAudio;
 const AUDIO_GAIN=0.5; // this page's former master level, so loudness stays as it was
 if(A){
-  A.defineVoice("library-rich",{harmonics:[1,0.55,0.32,0.2,0.13,0.08,0.05,0.03],attack:0.03,decay:0,sustain:1,release:0.25,filterFrequency:20000});
   A.defineVoice("library-sine",{waveform:"sine",attack:0.03,decay:0,sustain:1,release:0.25,filterFrequency:20000});
   A.configurePlayback({maxVoices:1024}); // long passages are scheduled ahead in one go
 }
@@ -579,7 +572,7 @@ function vis(fn,ms){const c=audio();VISQ.push({at:(c?c.currentTime():0)+ms/1000,
 function stopAll(){VISQ.length=0;TIMERS.forEach(clearTimeout);TIMERS=[];document.querySelectorAll(".schip.now").forEach(x=>x.classList.remove("now"));document.querySelectorAll(".rcol").forEach(x=>x.setAttribute("opacity","0"));if(A)A.stopNotes()}
 function tone(f,t0,dur,amp){
   const c=audio();if(!c)return;
-  c.playTone({frequency:f,when:c.currentTime()+t0,duration:dur,gain:amp*AUDIO_GAIN,voice:S.rich?"library-rich":"library-sine"});
+  c.playTone({frequency:f,when:c.currentTime()+t0,duration:dur,gain:amp*AUDIO_GAIN,voice:S.rich?"harmonic":"library-sine"});
 }
 function playTogether(n,d){const b=S.base;tone(b,0,0.7,0.22);tone(b,0.75,2.2,0.2);tone(b*n/d,0.75,2.2,0.2)}
 function playApart(n,d){const b=S.base;tone(b,0,0.75,0.25);tone(b*n/d,0.8,1.1,0.25)}

@@ -71,6 +71,16 @@ try {
   await page.click('#mode');
   const topics = page.locator('#topics button');
   assert.equal(await topics.count(), 21);
+  for (const [width, height] of [[1440, 900], [1920, 1080], [1280, 720], [390, 844], [800, 600]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    assert.deepEqual(await topics.evaluateAll(tiles => tiles.filter(tile => {
+      const label = document.createRange();
+      label.selectNodeContents(tile.lastChild);
+      const text = label.getBoundingClientRect(), box = tile.getBoundingClientRect();
+      return text.height > box.height - 2 || text.width > box.width - 2;
+    }).map(tile => tile.textContent)), [], `every label fits its tile at ${width} × ${height}`);
+  }
   await topics.nth(1).click(); // replace this selection with Pitch before returning to 3D
   for (const topic of await topics.all()) {
     const title = await topic.getAttribute('aria-label');

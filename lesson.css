@@ -175,10 +175,19 @@ iframe{display:block;border:0;width:100%;height:100%;color-scheme:dark}
 .studioTask .exerciseText{display:block;grid-column:1/-1}
 .studioTask p{font-size:.93rem;margin-top:3px}
 .studioTask .exerciseOpen{grid-column:1;max-width:100%;border:1px solid var(--blue);border-radius:5px}
+/* Start each question at the same height. Feedback and the next button appear below it,
+   so the question and its answers never move. */
+.review{justify-content:flex-start;padding-top:clamp(12px,14dvh - 72px,72px)}
 .review h2{font-size:clamp(1.6rem,5vw,2.3rem);letter-spacing:-.025em;outline:none}
 .review .qaChoice{border-radius:7px;padding:14px}
 .review .qaChoice:disabled{cursor:default;color:inherit;opacity:1}
 .review .qaChoice.incorrect{text-decoration:line-through}
+/* Close up on a short screen, so the feedback and next button fit without scrolling. */
+@media(max-height:680px){
+  .review{gap:9px}
+  .review .qaChoices{gap:8px}
+  .review .qaChoice{padding-block:9px}
+}
 
 @media(max-width:350px){.appBarTop{gap:6px}.appName{padding-left:6px}}
 
