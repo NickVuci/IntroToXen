@@ -42,6 +42,13 @@ try {
   await page.locator('.playPauseButton').tap();
   const time = await page.locator('.animationTimeline').inputValue();
   await tab('Lab');
+  assert.equal(await lab.locator('#hint').evaluate(el => getComputedStyle(el).userSelect), 'none');
+  await lab.locator('#listen').tap();
+  await lab.getByText('Stop drone',{exact:true}).waitFor();
+  assert.equal(await lab.locator('#topic').textContent(), 'Beating');
+  await lab.locator('#listen').tap();
+  assert.equal(await lab.locator('#ratioText').textContent(), '3/2');
+  await lab.locator('#audioButton').tap();
   await lab.locator('#audioButton').tap();
   await lab.getByText('Stop drone',{exact:true}).waitFor();
   const value = Number(await lab.locator('#ratioSlider').inputValue());
